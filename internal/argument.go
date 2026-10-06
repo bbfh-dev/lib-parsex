@@ -25,7 +25,8 @@ func (arg *ParsedArgument) String() string {
 	// longest possible variant: <name...>. i.e. len(name) + <> + ...
 	builder.Grow(len(arg.Name) + 2 + 3)
 
-	builder.WriteString("<" + arg.Name)
+	builder.WriteString("<")
+	builder.WriteString(arg.Name)
 	switch arg.Tag {
 	case ARG_OPTIONAL:
 		builder.WriteString("?")

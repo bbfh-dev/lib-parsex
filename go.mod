@@ -1,6 +1,6 @@
-module github.com/bbfh-dev/lib-parsex/v3
+module codeberg.org/bbfh/lib-parsex/v3
 
-go 1.25.4
+go 1.27.1
 
 require (
 	github.com/bbfh-dev/lib-ansi-escapes v0.3.7

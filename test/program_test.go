@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	libparsex "codeberg.org/bbfh/lib-parsex/v3"
 	libescapes "github.com/bbfh-dev/lib-ansi-escapes"
-	libparsex "github.com/bbfh-dev/lib-parsex/v3"
 	"gotest.tools/assert"
 )
 

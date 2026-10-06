@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/bbfh-dev/lib-parsex/v3/internal"
+	"codeberg.org/bbfh/lib-parsex/v3/internal"
 	"github.com/iancoleman/strcase"
 )
 

@@ -13,10 +13,8 @@ var HelpOption = ParsedOption{
 	Alt:     "",
 	Desc:    "Print this help message and exit",
 	Default: nil,
-	Ref: Ref{
-		Kind:    reflect.Bool,
-		Pointer: nil,
-	},
+	Kind:    reflect.Bool,
+	Pointer: nil,
 }
 
 var VersionOption = ParsedOption{
@@ -24,10 +22,8 @@ var VersionOption = ParsedOption{
 	Alt:     "",
 	Desc:    "Print program version and exit",
 	Default: nil,
-	Ref: Ref{
-		Kind:    reflect.Bool,
-		Pointer: nil,
-	},
+	Kind:    reflect.Bool,
+	Pointer: nil,
 }
 
 type ParsedOption struct {
@@ -40,14 +36,18 @@ type ParsedOption struct {
 
 func (option *ParsedOption) String() string {
 	var builder strings.Builder
-	builder.WriteString("--" + option.Name)
+	builder.WriteString("--")
+	builder.WriteString(option.Name)
 
 	if option.Alt != "" {
-		builder.WriteString(", -" + option.Alt)
+		builder.WriteString(", -")
+		builder.WriteString(option.Alt)
 	}
 
 	if option.Kind != reflect.Bool {
-		builder.WriteString(" <" + option.Kind.String() + ">")
+		builder.WriteString(" <")
+		builder.WriteString(option.Kind.String())
+		builder.WriteString(">")
 	}
 
 	if option.Default != nil {

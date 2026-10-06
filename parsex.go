@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/bbfh-dev/lib-parsex/v3/internal"
+	"codeberg.org/bbfh/lib-parsex/v3/internal"
 )
 
 // Return this error in [EntryPoint] to print help message and exit.

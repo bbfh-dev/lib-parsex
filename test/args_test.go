@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	libparsex "github.com/bbfh-dev/lib-parsex/v3"
+	libparsex "codeberg.org/bbfh/lib-parsex/v3"
 	"gotest.tools/assert"
 )
 
