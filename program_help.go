@@ -24,7 +24,7 @@ func (program *Program) String() string {
 func (program *Program) PrintVersion(writer io.Writer) {
 	writer.Write([]byte(program.Name))
 	if program.HasVersion() {
-		writer.Write([]byte(" " + program.Version))
+		writer.Write([]byte(" " + program.GetVersion()))
 	}
 	writer.Write([]byte{'\n'})
 }

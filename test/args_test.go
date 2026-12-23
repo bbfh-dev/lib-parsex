@@ -132,7 +132,7 @@ func TestArgs(test *testing.T) {
 			Args.Count = 0
 			Args.Input = []string{}
 
-			err := libparsex.Run(&Program, test_case.Input)
+			err := libparsex.Run(Program, test_case.Input)
 
 			if test_case.ExpectErr != "" {
 				assert.ErrorContains(test, err, test_case.ExpectErr)

@@ -33,7 +33,7 @@ var Program = libparsex.Program{
     Options:     &Options,
     Args:        &Args,
     Commands: []*libparsex.Program{
-        {Name: "nested", Description: "Example nested command"},
+        {Name: "nested", Description: "Example nested command", VersionOverride: libparsex.NO_VERSION},
     },
     EntryPoint: func(rawArgs []string) error {
         // Your program logic
@@ -52,7 +52,7 @@ var Program = libparsex.Program{
 }
 
 func TestHelp(test *testing.T) {
-    err := libparsex.Run(&Program, os.Args[1:])
+    err := libparsex.Run(Program, os.Args[1:])
     if err != nil {
         os.Stderr.WriteString(err.Error())
         os.Exit(1)

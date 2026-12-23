@@ -2,7 +2,7 @@ package libparsex
 
 import "runtime/debug"
 
-func GetVersion() string {
+func GetGoVersion() string {
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
 		return info.Main.Version
 	}

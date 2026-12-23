@@ -16,26 +16,25 @@ var PrintHelpErr = errors.New("Refer to --help for usage information")
 // Return this error in [EntryPoint] to print version message and exit.
 var PrintVersionErr = errors.New("--version")
 
-func Run(program *Program, args []string) error {
+func Run(program Program, args []string) error {
 	if !program.didParse {
 		if err := program.Parse(); err != nil {
 			return err
 		}
 	}
 
-	var err error
-	program, err = parseInput(program, args)
+	branch, err := parseInput(&program, args)
 	if err != nil {
 		goto handle_error
 	}
 
-	err = program.EntryPoint(program.rawArgs)
+	err = branch.EntryPoint(branch.rawArgs)
 handle_error:
 	switch err {
 	case PrintHelpErr:
-		program.PrintHelp(os.Stdout)
+		branch.PrintHelp(os.Stdout)
 	case PrintVersionErr:
-		program.PrintVersion(os.Stdout)
+		branch.PrintVersion(os.Stdout)
 	default:
 		return err
 	}

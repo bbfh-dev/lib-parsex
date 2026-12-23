@@ -34,13 +34,17 @@ var Args struct {
 }
 
 var Program = libparsex.Program{
-	Name:        "example",
-	Version:     "0.1.2-beta.1",
-	Description: "This is an example program",
-	Options:     &Options,
-	Args:        &Args,
+	Name:            "example",
+	VersionOverride: "0.1.2-beta.1",
+	Description:     "This is an example program",
+	Options:         &Options,
+	Args:            &Args,
 	Commands: []*libparsex.Program{
-		{Name: "nested", Description: "Example nested command"},
+		{
+			Name:            "nested",
+			Description:     "Example nested command",
+			VersionOverride: libparsex.NO_VERSION,
+		},
 	},
 	EntryPoint: func(rawArgs []string) error {
 		DidRun = true
@@ -53,13 +57,15 @@ var Program = libparsex.Program{
 
 func TestHelp(test *testing.T) {
 	libescapes.AllowANSI = true
-	err := libparsex.Run(&Program, []string{"--help"})
+	err := libparsex.Run(Program, []string{"--help"})
+	assert.NilError(test, err)
+	err = libparsex.Run(Program, []string{"nested", "--help"})
 	assert.NilError(test, err)
 }
 
 func TestCall(test *testing.T) {
 	DidRun = false
-	err := libparsex.Run(&Program, []string{"123"})
+	err := libparsex.Run(Program, []string{"123"})
 	assert.NilError(test, err)
 	assert.Equal(test, DidRun, true)
 }

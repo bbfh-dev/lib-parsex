@@ -8,12 +8,14 @@ import (
 	"github.com/iancoleman/strcase"
 )
 
+const NO_VERSION = "NO_VERSION"
+
 type Program struct {
 	// The name of the binary/subcommand
 	Name string
 	// SemVer, e.g. 0.1.2-beta.1 (no 'v' prefix).
-	// Leave empty for subcommands.
-	Version string
+	// Should only be present in manually built programs (i.e. not go install)
+	VersionOverride string
 	// Brief description of the binary/subcommand.
 	Description string
 	// Pointer to a struct{} containing all options and flags.
@@ -64,7 +66,18 @@ type Program struct {
 }
 
 func (program *Program) HasVersion() bool {
-	return program.Version != ""
+	return program.VersionOverride != NO_VERSION
+}
+
+func (program *Program) GetVersion() string {
+	switch program.VersionOverride {
+	case NO_VERSION:
+		return ""
+	case "":
+		return GetGoVersion()
+	default:
+		return program.VersionOverride
+	}
 }
 
 func (program *Program) Parse() error {
@@ -141,10 +154,8 @@ func (program *Program) parseOptions() error {
 			Alt:     field.Tag.Get("alt"),
 			Desc:    field.Tag.Get("desc"),
 			Default: default_value,
-			Ref: internal.Ref{
-				Kind:    field.Type.Kind(),
-				Pointer: &reflect_field,
-			},
+			Kind:    field.Type.Kind(),
+			Pointer: &reflect_field,
 		}
 		program.parsedOptions = append(program.parsedOptions, option)
 		program.parsedOptionMap[option.Name] = option
@@ -177,12 +188,10 @@ func (program *Program) parseArgs() error {
 		}
 
 		arg := &internal.ParsedArgument{
-			Name: strcase.ToKebab(field.Name),
-			Tag:  tag,
-			Ref: internal.Ref{
-				Kind:    field.Type.Kind(),
-				Pointer: &reflect_field,
-			},
+			Name:    strcase.ToKebab(field.Name),
+			Tag:     tag,
+			Kind:    field.Type.Kind(),
+			Pointer: &reflect_field,
 		}
 		program.parsedArgs = append(program.parsedArgs, arg)
 	}
