@@ -20,7 +20,11 @@ type Program struct {
 	EntryPoint  func() error
 }
 
+// PrintUsage writes the program usage line.
 func (program Program) PrintUsage(printer *libclog.Printer) {
+	if printer == nil {
+		return
+	}
 	printer.Writef("    %s [options...]", program.Name)
 	for _, argument := range program.Arguments {
 		printer.WriteString(argument.String())
