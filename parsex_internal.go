@@ -101,7 +101,12 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 			}
 			argumentIndex++
 			if argumentIndex == len(arguments) {
-				return selectedProgram, fmt.Errorf("option --%s requires a value", option.Name)
+				return selectedProgram, liberrs.Detailed{
+					Label:   liberrs.ErrValidate,
+					Context: nil,
+					Hint:    errorHintUser,
+					Message: fmt.Sprintf("option '--%s' requires a value", option.Name),
+				}
 			}
 			perr := setOptionValue(option, arguments[argumentIndex], !disabled)
 			if perr != nil {
@@ -125,7 +130,12 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 			}
 			return selectedProgram, parseError.WithTrace("parsing short options")
 		}
-		return selectedProgram, fmt.Errorf("unknown option %q", argument)
+		return selectedProgram, liberrs.Detailed{
+			Label:   liberrs.ErrValidate,
+			Context: nil,
+			Hint:    errorHintUser,
+			Message: fmt.Sprintf("unknown option %q", argument),
+		}
 	}
 
 	perr := checkRequiredArguments(selectedProgram, positionalIndex)
