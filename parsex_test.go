@@ -70,9 +70,7 @@ func TestRunArgsReturnsActionErrorAsIs(t *testing.T) {
 
 func TestRunArgsPrintHelpPlaceholder(t *testing.T) {
 	helpPrinted := false
-	program := &Program{
-		PrintHelp: func(*Program) { helpPrinted = true },
-	}
+	program := &Program{}
 
 	if err := RunArgs(program, []string{"--help"}); err != nil {
 		t.Fatalf("RunArgs() error = %v", err)

@@ -24,10 +24,9 @@ type Program struct {
 	Arguments   []Argument
 	Commands    []*Program
 	EntryPoint  func() error
-	PrintHelp   func(*Program)
 }
 
-// Option defines one command option. Value must point to a bool, string, or int.
+// Option defines one command option. [Option.Value] must point to a bool, string, or int.
 type Option struct {
 	Name        string
 	Shorthand   rune
@@ -35,7 +34,7 @@ type Option struct {
 	Value       any
 }
 
-// Argument defines one positional argument. Value must point to a string, int, or []string.
+// Argument defines one positional argument. [Argument.Value] must point to a string, int, or []string.
 type Argument struct {
 	Name        string
 	Description string
@@ -43,7 +42,7 @@ type Argument struct {
 	Required    bool
 }
 
-// Run parses os.Args and runs the selected command.
+// Run is sugar code to call [RunArgs] with [os.Args].
 func Run(program *Program) error {
 	return RunArgs(program, os.Args[1:])
 }
@@ -66,7 +65,7 @@ func RunArgs(program *Program, arguments []string) error {
 	selectedProgram, parseError := parseArguments(program, arguments)
 	if parseError != nil {
 		if parseError == ErrPrintHelp {
-			printHelpPlaceholder(selectedProgram)
+			printHelp(selectedProgram)
 			return nil
 		}
 		if errors.Is(parseError, errVersionPrinted) {
@@ -80,16 +79,14 @@ func RunArgs(program *Program, arguments []string) error {
 
 	entryPointError := selectedProgram.EntryPoint()
 	if errors.Is(entryPointError, ErrPrintHelp) {
-		printHelpPlaceholder(selectedProgram)
+		printHelp(selectedProgram)
 		return nil
 	}
 	return entryPointError
 }
 
-func printHelpPlaceholder(program *Program) {
-	if program != nil && program.PrintHelp != nil {
-		program.PrintHelp(program)
-	}
+func printHelp(program *Program) {
+	panic("TODO")
 }
 
 func parseArguments(rootProgram *Program, arguments []string) (*Program, error) {
