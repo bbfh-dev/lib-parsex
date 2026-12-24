@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
@@ -18,24 +19,27 @@ var (
 )
 
 func parseArguments(rootProgram *Program, arguments []string) (*Program, error) {
+	if perr := validateProgram(rootProgram); perr != nil {
+		return rootProgram, perr.WithTrace("validating program")
+	}
 	if perr := applyOptionDefaults(rootProgram); perr != nil {
 		return rootProgram, perr.WithTrace("applying option defaults")
 	}
 
+	programPath := []*Program{rootProgram}
 	selectedProgram := rootProgram
-	var parentProgram *Program
 	var optionsEnded bool
 	var positionalIndex int
 
 	for argumentIndex := 0; argumentIndex < len(arguments); argumentIndex++ {
 		argument := arguments[argumentIndex]
 		if optionsEnded || len(argument) < 2 || argument[0] != '-' {
-			if !optionsEnded && selectedProgram == rootProgram && positionalIndex == 0 {
-				if commandProgram := findCommand(rootProgram, argument); commandProgram != nil {
+			if !optionsEnded && positionalIndex == 0 {
+				if commandProgram := findCommand(selectedProgram, argument); commandProgram != nil {
 					if perr := applyOptionDefaults(commandProgram); perr != nil {
 						return commandProgram, perr.WithTrace("applying option defaults")
 					}
-					parentProgram = rootProgram
+					programPath = append(programPath, commandProgram)
 					selectedProgram = commandProgram
 					positionalIndex = 0
 					continue
@@ -88,7 +92,7 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 			continue
 		}
 
-		option, found := findOption(selectedProgram, parentProgram, optionText)
+		option, found := findOption(programPath, optionText)
 		if found {
 			if hasInlineValue {
 				perr := setOptionValue(option, inlineValue, !disabled)
@@ -124,8 +128,7 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 
 		if allowShortOptions && !hasInlineValue && optionText != "" {
 			consumedArguments, parseError := parseShortOptions(
-				selectedProgram,
-				parentProgram,
+				programPath,
 				optionText,
 				arguments,
 				argumentIndex,
@@ -205,23 +208,148 @@ func applyOptionDefaults(program *Program) liberrs.Printable {
 	return nil
 }
 
+func validateProgram(program *Program) liberrs.Printable {
+	return validateProgramTree(program, make(map[*Program]struct{}))
+}
+
+func validateProgramTree(program *Program, visitedPrograms map[*Program]struct{}) liberrs.Printable {
+	if _, alreadyVisited := visitedPrograms[program]; alreadyVisited {
+		return invalidProgramDefinition("command tree contains a cycle or repeated program")
+	}
+	visitedPrograms[program] = struct{}{}
+
+	optionNames := make(map[string]struct{}, len(program.Options))
+	shorthands := make(map[rune]struct{}, len(program.Options))
+	for _, option := range program.Options {
+		if option.Name == "" {
+			return invalidProgramDefinition("option name cannot be empty")
+		}
+		if isHelpOption(option.Name) || isVersionOption(option.Name) {
+			return invalidProgramDefinition(fmt.Sprintf("option name %q is reserved", option.Name))
+		}
+		if _, duplicated := optionNames[option.Name]; duplicated {
+			return invalidProgramDefinition(fmt.Sprintf("duplicate option name %q", option.Name))
+		}
+		optionNames[option.Name] = struct{}{}
+
+		if option.Shorthand != 0 {
+			if !utf8.ValidRune(option.Shorthand) || unicode.IsSpace(option.Shorthand) || unicode.IsControl(option.Shorthand) || strings.ContainsRune("-/=", option.Shorthand) {
+				return invalidProgramDefinition(fmt.Sprintf("invalid shorthand %q for option %q", option.Shorthand, option.Name))
+			}
+			if option.Shorthand == 'h' {
+				return invalidProgramDefinition("shorthand 'h' is reserved for help")
+			}
+			if _, duplicated := shorthands[option.Shorthand]; duplicated {
+				return invalidProgramDefinition(fmt.Sprintf("duplicate shorthand %q", option.Shorthand))
+			}
+			shorthands[option.Shorthand] = struct{}{}
+		}
+
+		if perr := validateOptionTarget(option); perr != nil {
+			return perr
+		}
+	}
+
+	for argumentIndex, argument := range program.Arguments {
+		switch target := argument.Value.(type) {
+		case *string:
+			if target == nil {
+				return invalidProgramDefinition(fmt.Sprintf("argument %q has a nil value target", argument.Name))
+			}
+		case *int:
+			if target == nil {
+				return invalidProgramDefinition(fmt.Sprintf("argument %q has a nil value target", argument.Name))
+			}
+		case *[]string:
+			if target == nil {
+				return invalidProgramDefinition(fmt.Sprintf("argument %q has a nil value target", argument.Name))
+			}
+			if argumentIndex != len(program.Arguments)-1 {
+				return invalidProgramDefinition(fmt.Sprintf("variadic argument %q must be the last argument", argument.Name))
+			}
+		default:
+			return invalidProgramDefinition(fmt.Sprintf("argument %q has an unsupported value target %q", argument.Name, reflect.TypeOf(argument.Value)))
+		}
+	}
+
+	commandNames := make(map[string]struct{}, len(program.Commands))
+	for _, commandProgram := range program.Commands {
+		if commandProgram == nil {
+			return invalidProgramDefinition("command cannot be nil")
+		}
+		if commandProgram.Name == "" {
+			return invalidProgramDefinition("command name cannot be empty")
+		}
+		if _, duplicated := commandNames[commandProgram.Name]; duplicated {
+			return invalidProgramDefinition(fmt.Sprintf("duplicate command name %q", commandProgram.Name))
+		}
+		commandNames[commandProgram.Name] = struct{}{}
+		if perr := validateProgramTree(commandProgram, visitedPrograms); perr != nil {
+			return perr
+		}
+	}
+	return nil
+}
+
+func validateOptionTarget(option Option) liberrs.Printable {
+	if option.Value == nil {
+		return invalidProgramDefinition(fmt.Sprintf("option %q has no value target", option.Name))
+	}
+
+	validDefault := option.Default == nil
+	switch target := option.Value.(type) {
+	case *bool:
+		validDefault = validDefault || isBoolDefault(option.Default)
+		if target == nil {
+			return invalidProgramDefinition(fmt.Sprintf("option %q has a nil value target", option.Name))
+		}
+	case *string:
+		_, isString := option.Default.(string)
+		validDefault = validDefault || isString
+		if target == nil {
+			return invalidProgramDefinition(fmt.Sprintf("option %q has a nil value target", option.Name))
+		}
+	case *int:
+		_, isInt := option.Default.(int)
+		validDefault = validDefault || isInt
+		if target == nil {
+			return invalidProgramDefinition(fmt.Sprintf("option %q has a nil value target", option.Name))
+		}
+	default:
+		return invalidProgramDefinition(fmt.Sprintf("option %q has an unsupported value target %q", option.Name, reflect.TypeOf(option.Value)))
+	}
+	if !validDefault {
+		return invalidProgramDefinition(fmt.Sprintf("option %q default does not match its value target", option.Name))
+	}
+	return nil
+}
+
+func isBoolDefault(value any) bool {
+	_, isBool := value.(bool)
+	return isBool
+}
+
+func invalidProgramDefinition(message string) liberrs.Printable {
+	return liberrs.Detailed{
+		Label:   liberrs.ErrAssert,
+		Context: nil,
+		Hint:    errorHintDev,
+		Message: "invalid parsex program: " + message,
+	}
+}
+
 func findCommand(program *Program, commandName string) *Program {
 	for _, commandProgram := range program.Commands {
-		if commandProgram != nil && commandProgram.Name == commandName {
+		if commandProgram.Name == commandName {
 			return commandProgram
 		}
 	}
 	return nil
 }
 
-func findOption(program *Program, parentProgram *Program, optionName string) (Option, bool) {
-	for _, option := range program.Options {
-		if option.Name == optionName {
-			return option, true
-		}
-	}
-	if parentProgram != nil {
-		for _, option := range parentProgram.Options {
+func findOption(programPath []*Program, optionName string) (Option, bool) {
+	for programIndex := len(programPath) - 1; programIndex >= 0; programIndex-- {
+		for _, option := range programPath[programIndex].Options {
 			if option.Name == optionName {
 				return option, true
 			}
@@ -231,15 +359,14 @@ func findOption(program *Program, parentProgram *Program, optionName string) (Op
 }
 
 func parseShortOptions(
-	program *Program,
-	parentProgram *Program,
+	programPath []*Program,
 	optionText string,
 	arguments []string,
 	argumentIndex int,
 	disabled bool,
 ) (int, liberrs.Printable) {
 	firstShorthand, firstShorthandWidth := utf8.DecodeRuneInString(optionText)
-	firstOption, found := findShorthand(program, parentProgram, firstShorthand)
+	firstOption, found := findShorthand(programPath, firstShorthand)
 	if !found {
 		return 0, liberrs.Detailed{
 			Label:   liberrs.ErrValidate,
@@ -274,7 +401,7 @@ func parseShortOptions(
 	}
 
 	for _, shorthand := range optionText {
-		option, found := findShorthand(program, parentProgram, shorthand)
+		option, found := findShorthand(programPath, shorthand)
 		if !found {
 			return 0, liberrs.Detailed{
 				Label:   liberrs.ErrValidate,
@@ -298,7 +425,7 @@ func parseShortOptions(
 
 	if !disabled {
 		for _, shorthand := range optionText {
-			option, _ := findShorthand(program, parentProgram, shorthand)
+			option, _ := findShorthand(programPath, shorthand)
 			perr := setOptionValue(option, "true", true)
 			if perr != nil {
 				return 0, perr.WithTrace("setting option value")
@@ -308,14 +435,12 @@ func parseShortOptions(
 	return 0, nil
 }
 
-func findShorthand(program *Program, parentProgram *Program, shorthand rune) (Option, bool) {
-	for _, option := range program.Options {
-		if option.Shorthand == shorthand {
-			return option, true
-		}
+func findShorthand(programPath []*Program, shorthand rune) (Option, bool) {
+	if shorthand == 0 {
+		return Option{}, false
 	}
-	if parentProgram != nil {
-		for _, option := range parentProgram.Options {
+	for programIndex := len(programPath) - 1; programIndex >= 0; programIndex-- {
+		for _, option := range programPath[programIndex].Options {
 			if option.Shorthand == shorthand {
 				return option, true
 			}
@@ -411,7 +536,7 @@ func setOptionValue(option Option, value string, setValue bool) liberrs.Printabl
 			Context: nil,
 			Hint:    errorHintUser,
 			Message: fmt.Sprintf(
-				"option '--%s' has an unsupposed value target %q",
+				"option '--%s' has an unsupported value target %q",
 				option.Name,
 				reflect.TypeOf(option.Value),
 			),

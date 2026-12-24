@@ -9,7 +9,7 @@ import (
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
 )
 
-// Program defines a command and its options.
+// Program defines a command, its options, arguments, and subcommands.
 type Program struct {
 	Name        string
 	Version     string
@@ -35,6 +35,7 @@ func (program Program) PrintUsage(printer *libclog.Printer) {
 // Option defines one command option.
 // [Option.Value] must point to a bool, string, or int.
 // [Option.Default] may be a matching bool, string, or int.
+// [Option.Shorthand] is 0 when the option has no shorthand.
 type Option struct {
 	Name        string
 	Shorthand   rune
@@ -45,7 +46,7 @@ type Option struct {
 
 // Argument defines one positional argument.
 // [Argument.Value] must point to a string, int, or []string.
-// A *[]string value collects all remaining arguments and is always optional.
+// A *[]string value must be last, collects all remaining arguments, and is always optional.
 type Argument struct {
 	Name        string
 	Description string
@@ -54,10 +55,15 @@ type Argument struct {
 }
 
 func (argument Argument) String() string {
-	if argument.Required {
-		return fmt.Sprintf(" <%s>", argument.Name)
+	argumentName := argument.Name
+	_, isVariadic := argument.Value.(*[]string)
+	if isVariadic {
+		argumentName += "..."
 	}
-	return fmt.Sprintf(" [<%s>]", argument.Name)
+	if argument.Required && !isVariadic {
+		return fmt.Sprintf(" <%s>", argumentName)
+	}
+	return fmt.Sprintf(" [<%s>]", argumentName)
 }
 
 // Run is sugar code to call [RunArgs] with [os.Args].
