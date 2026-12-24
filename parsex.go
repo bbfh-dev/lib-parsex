@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	libclog "codeberg.org/bbfh/lib-clog/v2"
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
 )
 
@@ -17,6 +18,14 @@ type Program struct {
 	Arguments   []Argument
 	Commands    []*Program
 	EntryPoint  func() error
+}
+
+func (program Program) PrintUsage(printer *libclog.Printer) {
+	printer.Writef("    %s [options...]", program.Name)
+	for _, argument := range program.Arguments {
+		printer.WriteString(argument.String())
+	}
+	printer.WriteString("\n")
 }
 
 // Option defines one command option. [Option.Value] must point to a bool, string, or int.
@@ -33,6 +42,13 @@ type Argument struct {
 	Description string
 	Value       any
 	Required    bool
+}
+
+func (argument Argument) String() string {
+	if argument.Required {
+		return fmt.Sprintf(" <%s>", argument.Name)
+	}
+	return fmt.Sprintf(" [<%s>]", argument.Name)
 }
 
 // Run is sugar code to call [RunArgs] with [os.Args].
@@ -56,7 +72,7 @@ func RunArgs(program *Program, arguments []string) error {
 	selectedProgram, parseError := parseArguments(program, arguments)
 	if parseError != nil {
 		if errors.Is(parseError, ErrPrintHelp) {
-			PrintHelp(selectedProgram)
+			Help(selectedProgram)
 			return nil
 		}
 		if errors.Is(parseError, errVersionPrinted) {
@@ -70,7 +86,7 @@ func RunArgs(program *Program, arguments []string) error {
 
 	entryPointError := selectedProgram.EntryPoint()
 	if errors.Is(entryPointError, ErrPrintHelp) {
-		PrintHelp(selectedProgram)
+		Help(selectedProgram)
 		return nil
 	}
 	return entryPointError

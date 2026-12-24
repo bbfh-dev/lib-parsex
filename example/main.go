@@ -39,7 +39,7 @@ var Subcommand = libparsex.Program{
 
 var Program = libparsex.Program{
 	Name:        "example",
-	Version:     "",
+	Version:     "v1.0.0",
 	Description: "This is an example program",
 	Options: []libparsex.Option{
 		{

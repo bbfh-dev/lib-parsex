@@ -2,14 +2,73 @@ package libparsex
 
 import (
 	"errors"
+	"os"
 	"runtime/debug"
+
+	libclog "codeberg.org/bbfh/lib-clog/v2"
 )
+
+const defaultVersion = "(dev-build)"
 
 // ErrPrintHelp asks Run to call the help placeholder.
 var ErrPrintHelp = errors.New("print help")
 
-func PrintHelp(program *Program) {
-	panic("TODO")
+var helpOption = Option{
+	Name:        "help",
+	Shorthand:   'h',
+	Description: "Print this help message and exit",
+	Value:       nil,
+}
+
+var versionOption = Option{
+	Name:        "version",
+	Shorthand:   0,
+	Description: "Print program version and exit",
+	Value:       nil,
+}
+
+func Help(program *Program) {
+	PrintHelp(program, libclog.NewPrinterDetect(os.Stdout))
+}
+
+func PrintHelp(program *Program, printer *libclog.Printer) {
+	version := Version(program)
+	printer.
+		Writeln(version).
+		Writeln(program.Description).
+		WriteString("\n")
+
+	printer.Styledln(libclog.FgBrightYellow, "[?] Usage:")
+	program.PrintUsage(printer)
+
+	printer.
+		WriteString("\n").
+		Styledln(libclog.FgBrightBlue, "[>] Commands:")
+
+	for _, command := range program.Commands {
+		command.PrintUsage(printer)
+		printer.Styledf(libclog.FgBrightBlack, "        # %s\n", command.Description)
+	}
+
+	printer.
+		WriteString("\n").
+		Styledln(libclog.FgBrightMagenta, "[#] Options:")
+
+	options := append(program.Options, helpOption)
+	if version != defaultVersion {
+		options = append(options, versionOption)
+	}
+	for _, option := range options {
+		printer.Writef("    --%s", option.Name)
+		if option.Shorthand != 0 {
+			printer.Writef("/-%c", option.Shorthand)
+		}
+		printer.Styledf(libclog.FgBrightBlack, "\n        # %s\n", option.Description)
+	}
+
+	printer.
+		WriteString("\n").
+		Styledln(libclog.FgBrightBlack, "[*] Parsex library:\n    — Add '/' before option name to disable it (e.g. '-/count 15' will be parsed but not used)")
 }
 
 func Version(program *Program) string {
@@ -20,5 +79,5 @@ func Version(program *Program) string {
 	if found && buildInfo.Main.Version != "" {
 		return buildInfo.Main.Version
 	}
-	return "(dev-build)"
+	return defaultVersion
 }

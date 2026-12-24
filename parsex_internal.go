@@ -496,11 +496,7 @@ func checkRequiredArguments(program *Program, providedArgumentCount int) liberrs
 		if argument.Required && argumentIndex >= providedArgumentCount {
 			var builder strings.Builder
 			for _, argument := range program.Arguments {
-				if argument.Required {
-					fmt.Fprintf(&builder, " <%s>", argument.Name)
-				} else {
-					fmt.Fprintf(&builder, " [<%s>]", argument.Name)
-				}
+				fmt.Fprint(&builder, argument.String())
 			}
 			return liberrs.Detailed{
 				Label: liberrs.ErrValidate,
