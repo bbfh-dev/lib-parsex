@@ -63,6 +63,9 @@ func PrintHelp(program *Program, printer *libclog.Printer) {
 		if option.Shorthand != 0 {
 			printer.Writef("/-%c", option.Shorthand)
 		}
+		if option.Default != nil {
+			printer.Styledf(libclog.FgBrightGreen, " (default: %v)", option.Default)
+		}
 		printer.Styledf(libclog.FgBrightBlack, "\n        # %s\n", option.Description)
 	}
 

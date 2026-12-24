@@ -20,6 +20,7 @@ var Subcommand = libparsex.Program{
 			Name:        "count",
 			Description: "Some integer",
 			Value:       &Count,
+			Default:     123,
 		},
 	},
 	Arguments: []libparsex.Argument{
