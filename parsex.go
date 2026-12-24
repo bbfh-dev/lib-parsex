@@ -57,21 +57,21 @@ func RunArgs(program *Program, arguments []string) error {
 
 	selectedProgram, parseError := parseArguments(program, arguments)
 	if parseError != nil {
-		if parseError == ErrPrintHelp {
+		if errors.Is(parseError, ErrPrintHelp) {
 			PrintHelp(selectedProgram)
 			return nil
 		}
 		if errors.Is(parseError, errVersionPrinted) {
 			return nil
 		}
-		return parseError
+		return liberrs.WithTrace(parseError, "parsex library")
 	}
 	if selectedProgram == nil || selectedProgram.EntryPoint == nil {
 		return nil
 	}
 
 	entryPointError := selectedProgram.EntryPoint()
-	if entryPointError == ErrPrintHelp {
+	if errors.Is(entryPointError, ErrPrintHelp) {
 		PrintHelp(selectedProgram)
 		return nil
 	}

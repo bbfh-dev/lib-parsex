@@ -4,10 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"runtime/debug"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	liberrs "codeberg.org/bbfh/lib-errs/v2"
 )
 
 func parseArguments(rootProgram *Program, arguments []string) (*Program, error) {
@@ -117,8 +120,9 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 		return selectedProgram, fmt.Errorf("unknown option %q", argument)
 	}
 
-	if err := checkRequiredArguments(selectedProgram, positionalIndex); err != nil {
-		return selectedProgram, err
+	perr := checkRequiredArguments(selectedProgram, positionalIndex)
+	if perr != nil {
+		return selectedProgram, perr.WithTrace("checking required arguments")
 	}
 	return selectedProgram, nil
 }
@@ -347,10 +351,32 @@ func assignArgument(program *Program, argumentIndex int, value string) error {
 	return nil
 }
 
-func checkRequiredArguments(program *Program, providedArgumentCount int) error {
+func checkRequiredArguments(program *Program, providedArgumentCount int) liberrs.Printable {
 	for argumentIndex, argument := range program.Arguments {
 		if argument.Required && argumentIndex >= providedArgumentCount {
-			return fmt.Errorf("missing required argument %s", argument.Name)
+			var builder strings.Builder
+			for _, argument := range program.Arguments {
+				if argument.Required {
+					fmt.Fprintf(&builder, " <%s>", argument.Name)
+				} else {
+					fmt.Fprintf(&builder, " [<%s>]", argument.Name)
+				}
+			}
+			return liberrs.Detailed{
+				Label: liberrs.ErrValidate,
+				Context: []string{
+					"$ " + strings.Join(os.Args, " "),
+					"Syntax:" + builder.String(),
+				},
+				Hint: []string{
+					"Refer to --help for details",
+				},
+				Message: fmt.Sprintf(
+					"missing required argument %q (%s)",
+					argument.Name,
+					reflect.TypeOf(argument.Value),
+				),
+			}
 		}
 	}
 	return nil

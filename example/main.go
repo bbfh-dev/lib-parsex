@@ -22,8 +22,15 @@ var Subcommand = libparsex.Program{
 			Value:       &Count,
 		},
 	},
-	Arguments: nil,
-	Commands:  nil,
+	Arguments: []libparsex.Argument{
+		{
+			Name:        "path",
+			Description: "the path to some file",
+			Value:       &Path,
+			Required:    true,
+		},
+	},
+	Commands: nil,
 	EntryPoint: func() error {
 		fmt.Printf("Count = %#v\nDebug = %#v\nPath = %#v\n", Count, Debug, Path)
 		return nil
