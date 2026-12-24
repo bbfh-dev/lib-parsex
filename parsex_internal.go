@@ -358,7 +358,7 @@ func invalidProgramDefinition(format string, args ...any) liberrs.Printable {
 		Label:   liberrs.ErrAssert,
 		Context: nil,
 		Hint:    errorHintDev,
-		Message: "invalid parsex program: " + fmt.Sprintf(format, args...),
+		Message: fmt.Sprintf(format, args...),
 	}
 }
 
