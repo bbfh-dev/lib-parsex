@@ -62,7 +62,9 @@ func PrintHelp(program *Program, printer *libclog.Printer) {
 		WriteString("\n").
 		Styledln(libclog.FgBrightMagenta, "[#] Options:")
 
-	options := append(program.Options, helpOption)
+	options := make([]Option, 0, len(program.Options)+2)
+	options = append(options, program.Options...)
+	options = append(options, helpOption)
 	if version != defaultVersion {
 		options = append(options, versionOption)
 	}
