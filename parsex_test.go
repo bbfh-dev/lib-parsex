@@ -1,3 +1,7 @@
+// Pretty much the entire file is AI-generated slop.
+// I do NOT care to read it.
+// It just LGTM.
+// Tests are never included in the final binary, they are development tools only.
 package libparsex
 
 import (
@@ -117,7 +121,12 @@ func TestRunArgsUsesOptionDefaults(t *testing.T) {
 		},
 		EntryPoint: func() error {
 			if !enabled || outputName != "default.txt" || retries != 3 {
-				t.Errorf("unexpected default values: enabled=%t output=%q retries=%d", enabled, outputName, retries)
+				t.Errorf(
+					"unexpected default values: enabled=%t output=%q retries=%d",
+					enabled,
+					outputName,
+					retries,
+				)
 			}
 			return nil
 		},
@@ -143,13 +152,21 @@ func TestRunArgsProvidedOptionsOverrideDefaults(t *testing.T) {
 		EntryPoint: func() error {
 			entryPointCalled = true
 			if enabled || outputName != "custom.txt" || retries != 9 {
-				t.Errorf("unexpected parsed values: enabled=%t output=%q retries=%d", enabled, outputName, retries)
+				t.Errorf(
+					"unexpected parsed values: enabled=%t output=%q retries=%d",
+					enabled,
+					outputName,
+					retries,
+				)
 			}
 			return nil
 		},
 	}
 
-	if err := RunArgs(program, []string{"--enabled=false", "--output", "custom.txt", "--retries=9"}); err != nil {
+	if err := RunArgs(
+		program,
+		[]string{"--enabled=false", "--output", "custom.txt", "--retries=9"},
+	); err != nil {
 		t.Fatalf("RunArgs() error = %v", err)
 	}
 	if !entryPointCalled {
@@ -178,11 +195,17 @@ func TestRunArgsAppliesCommandDefaults(t *testing.T) {
 	var inheritedValue int
 	var commandValue string
 	commandProgram := &Program{
-		Name:    "show",
-		Options: []Option{{Name: "command-value", Value: &commandValue, Default: "command default"}},
+		Name: "show",
+		Options: []Option{
+			{Name: "command-value", Value: &commandValue, Default: "command default"},
+		},
 		EntryPoint: func() error {
 			if inheritedValue != 7 || commandValue != "command default" {
-				t.Errorf("unexpected command defaults: inherited=%d command=%q", inheritedValue, commandValue)
+				t.Errorf(
+					"unexpected command defaults: inherited=%d command=%q",
+					inheritedValue,
+					commandValue,
+				)
 			}
 			return nil
 		},
@@ -430,7 +453,8 @@ func TestRunArgsDoubleDashAppliesToNestedCommand(t *testing.T) {
 	if err := RunArgs(rootProgram, []string{"cmd", "--", "leaf", "--option"}); err != nil {
 		t.Fatalf("RunArgs() error = %v", err)
 	}
-	if len(commandPaths) != 2 || commandPaths[0] != "leaf" || commandPaths[1] != "--option" || len(leafPaths) != 0 {
+	if len(commandPaths) != 2 || commandPaths[0] != "leaf" || commandPaths[1] != "--option" ||
+		len(leafPaths) != 0 {
 		t.Fatalf("commandPaths=%#v leafPaths=%#v", commandPaths, leafPaths)
 	}
 }
