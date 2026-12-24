@@ -204,3 +204,44 @@ func TestRunArgsRejectsDefaultWithWrongType(t *testing.T) {
 		t.Fatal("RunArgs() error = nil, want invalid default error")
 	}
 }
+
+func TestRunArgsVariadicArgumentCollectsRemainingArguments(t *testing.T) {
+	var paths []string
+	commandProgram := &Program{
+		Name:      "cmd",
+		Arguments: []Argument{{Name: "path", Value: &paths, Required: true}},
+		EntryPoint: func() error {
+			if len(paths) != 2 || paths[0] != "--count" || paths[1] != "15" {
+				t.Errorf("paths = %#v, want []string{\"--count\", \"15\"}", paths)
+			}
+			return nil
+		},
+	}
+	rootProgram := &Program{Commands: []*Program{commandProgram}}
+
+	if err := RunArgs(rootProgram, []string{"cmd", "--", "--count", "15"}); err != nil {
+		t.Fatalf("RunArgs() error = %v", err)
+	}
+}
+
+func TestRunArgsAllowsNoValuesForVariadicArgument(t *testing.T) {
+	var paths []string
+	entryPointCalled := false
+	program := &Program{
+		Arguments: []Argument{{Name: "path", Value: &paths, Required: true}},
+		EntryPoint: func() error {
+			entryPointCalled = true
+			if len(paths) != 0 {
+				t.Errorf("paths = %#v, want no values", paths)
+			}
+			return nil
+		},
+	}
+
+	if err := RunArgs(program, nil); err != nil {
+		t.Fatalf("RunArgs() error = %v", err)
+	}
+	if !entryPointCalled {
+		t.Fatal("entry point was not called")
+	}
+}

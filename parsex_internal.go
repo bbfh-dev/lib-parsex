@@ -487,12 +487,24 @@ error_nil_value:
 
 func assignArgument(program *Program, argumentIndex int, value string) liberrs.Printable {
 	if argumentIndex >= len(program.Arguments) {
-		return liberrs.Detailed{
-			Label:   liberrs.ErrValidate,
-			Context: nil,
-			Hint:    errorHintUser,
-			Message: fmt.Sprintf("unexpected argument %q", value),
+		if len(program.Arguments) == 0 {
+			return liberrs.Detailed{
+				Label:   liberrs.ErrValidate,
+				Context: nil,
+				Hint:    errorHintUser,
+				Message: fmt.Sprintf("unexpected argument %q", value),
+			}
 		}
+		last := program.Arguments[len(program.Arguments)-1]
+		if _, isVariadic := last.Value.(*[]string); !isVariadic {
+			return liberrs.Detailed{
+				Label:   liberrs.ErrValidate,
+				Context: nil,
+				Hint:    errorHintUser,
+				Message: fmt.Sprintf("unexpected argument %q", value),
+			}
+		}
+		argumentIndex = len(program.Arguments) - 1
 	}
 	argument := program.Arguments[argumentIndex]
 	switch target := argument.Value.(type) {
@@ -554,6 +566,9 @@ error_nil_value:
 
 func checkRequiredArguments(program *Program, providedArgumentCount int) liberrs.Printable {
 	for argumentIndex, argument := range program.Arguments {
+		if _, isVariadic := argument.Value.(*[]string); isVariadic {
+			continue
+		}
 		if argument.Required && argumentIndex >= providedArgumentCount {
 			var builder strings.Builder
 			for _, argument := range program.Arguments {

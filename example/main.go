@@ -10,7 +10,7 @@ import (
 
 var Count int
 var Debug bool
-var Path string
+var Paths []string
 
 var Subcommand = libparsex.Program{
 	Name:        "cmd",
@@ -27,13 +27,13 @@ var Subcommand = libparsex.Program{
 		{
 			Name:        "path",
 			Description: "the path to some file",
-			Value:       &Path,
+			Value:       &Paths,
 			Required:    true,
 		},
 	},
 	Commands: nil,
 	EntryPoint: func() error {
-		fmt.Printf("Count = %#v\nDebug = %#v\nPath = %#v\n", Count, Debug, Path)
+		fmt.Printf("Count = %#v\nDebug = %#v\nPath = %#v\n", Count, Debug, Paths)
 		return nil
 	},
 }
@@ -54,7 +54,7 @@ var Program = libparsex.Program{
 		{
 			Name:        "path",
 			Description: "the path to some file",
-			Value:       &Path,
+			Value:       &Paths,
 			Required:    false,
 		},
 	},

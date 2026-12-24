@@ -39,7 +39,9 @@ type Option struct {
 	Default     any
 }
 
-// Argument defines one positional argument. [Argument.Value] must point to a string, int, or []string.
+// Argument defines one positional argument.
+// [Argument.Value] must point to a string, int, or []string.
+// A *[]string value collects all remaining arguments and is always optional.
 type Argument struct {
 	Name        string
 	Description string
