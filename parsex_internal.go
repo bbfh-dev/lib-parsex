@@ -102,7 +102,7 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 				}
 				continue
 			}
-			if isBooleanTarget(option.Value) {
+			if isBoolPointer(option.Value) {
 				if !disabled {
 					perr := setOptionValue(option, "true", true)
 					if perr != nil {
@@ -325,7 +325,7 @@ func validateOptionTarget(option Option) liberrs.Printable {
 	validDefault := option.Default == nil
 	switch target := option.Value.(type) {
 	case *bool:
-		validDefault = validDefault || isBoolDefault(option.Default)
+		validDefault = validDefault || isBool(option.Default)
 		if target == nil {
 			return errInvalidProgramDefinition("option %q has a nil value target", option.Name)
 		}
@@ -355,11 +355,6 @@ func validateOptionTarget(option Option) liberrs.Printable {
 		)
 	}
 	return nil
-}
-
-func isBoolDefault(value any) bool {
-	_, isBool := value.(bool)
-	return isBool
 }
 
 func errInvalidProgramDefinition(format string, args ...any) liberrs.Printable {
@@ -480,32 +475,6 @@ func findShorthand(programPath []*Program, shorthand rune) (Option, bool) {
 		}
 	}
 	return Option{}, false
-}
-
-func isHelpOption(optionName string) bool {
-	return optionName == "help" || optionName == "h"
-}
-
-func isVersionOption(optionName string) bool {
-	return optionName == "version"
-}
-
-func isBooleanTarget(value any) bool {
-	_, ok := value.(*bool)
-	return ok
-}
-
-func optionTargetKind(value any) byte {
-	switch value.(type) {
-	case *bool:
-		return 'b'
-	case *string:
-		return 's'
-	case *int:
-		return 'i'
-	default:
-		return 0
-	}
 }
 
 func setOptionValue(option Option, value string, setValue bool) liberrs.Printable {
