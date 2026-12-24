@@ -228,7 +228,7 @@ func validateProgramTree(
 		if option.Name == "" {
 			return invalidProgramDefinition("option name cannot be empty")
 		}
-		if isHelpOption(option.Name) || isVersionOption(option.Name) {
+		if option.IsReserved() {
 			return invalidProgramDefinition("option name %q is reserved", option.Name)
 		}
 		if _, duplicated := optionNames[option.Name]; duplicated {

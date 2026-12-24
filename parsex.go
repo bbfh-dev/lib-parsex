@@ -44,6 +44,10 @@ type Option struct {
 	Default     any
 }
 
+func (option Option) IsReserved() bool {
+	return isHelpOption(option.Name) || isVersionOption(option.Name)
+}
+
 // Argument defines one positional argument.
 // [Argument.Value] must point to a string, int, or []string.
 // A *[]string value must be last, collects all remaining arguments, and is always optional.
