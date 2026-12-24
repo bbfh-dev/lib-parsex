@@ -350,8 +350,10 @@ func validateOptionTarget(option Option) liberrs.Printable {
 	}
 	if !validDefault {
 		return errInvalidProgramDefinition(
-			"option %q default does not match its value target",
+			"option %q default (%q) does not match its value target %q",
 			option.Name,
+			reflect.TypeOf(option.Default),
+			reflect.TypeOf(option.Value),
 		)
 	}
 	return nil
