@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -462,8 +463,8 @@ func findShorthand(programPath []*Program, shorthand rune) (Option, bool) {
 	if shorthand == 0 {
 		return Option{}, false
 	}
-	for programIndex := len(programPath) - 1; programIndex >= 0; programIndex-- {
-		for _, option := range programPath[programIndex].Options {
+	for _, program := range slices.Backward(programPath) {
+		for _, option := range program.Options {
 			if option.Shorthand == shorthand {
 				return option, true
 			}
