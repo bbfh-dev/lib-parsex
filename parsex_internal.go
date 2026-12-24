@@ -270,7 +270,8 @@ func setOptionValue(option Option, value string, setValue bool) error {
 		return fmt.Errorf("option --%s has no value target", option.Name)
 	}
 	if !setValue {
-		return validateTargetValue(option.Value, value)
+		return validateTargetValue(option.Value, value).
+			WithTracef("option %q is misconfigured", option.Name)
 	}
 	switch target := option.Value.(type) {
 	case *bool:
@@ -302,27 +303,55 @@ func setOptionValue(option Option, value string, setValue bool) error {
 	return nil
 }
 
-func validateTargetValue(target any, value string) error {
+func validateTargetValue(target any, value string) liberrs.Printable {
 	switch typedTarget := target.(type) {
 	case *bool:
 		if typedTarget == nil {
-			return errors.New("parsex: nil option value target")
+			goto error_nil_value
 		}
 		_, err := strconv.ParseBool(value)
-		return err
+		if err != nil {
+			return liberrs.Detailed{
+				Label:   liberrs.ErrInternal,
+				Context: nil,
+				Hint:    errorHintDev,
+				Message: fmt.Sprintf("validating boolean target: %s", err.Error()),
+			}
+		}
 	case *string:
 		if typedTarget == nil {
-			return errors.New("parsex: nil option value target")
+			goto error_nil_value
 		}
-		return nil
 	case *int:
 		if typedTarget == nil {
-			return errors.New("parsex: nil option value target")
+			goto error_nil_value
 		}
 		_, err := strconv.Atoi(value)
-		return err
+		if err != nil {
+			return liberrs.Detailed{
+				Label:   liberrs.ErrInternal,
+				Context: nil,
+				Hint:    errorHintDev,
+				Message: fmt.Sprintf("validating integer target: %s", err.Error()),
+			}
+		}
 	default:
-		return errors.New("parsex: unsupported option value target")
+		return liberrs.Detailed{
+			Label:   liberrs.ErrInternal,
+			Context: nil,
+			Hint:    errorHintDev,
+			Message: fmt.Sprintf("unsupported option value target %q", reflect.TypeOf(target)),
+		}
+	}
+
+	return nil
+
+error_nil_value:
+	return liberrs.Detailed{
+		Label:   liberrs.ErrInternal,
+		Context: nil,
+		Hint:    errorHintDev,
+		Message: "Option.Value is nil",
 	}
 }
 
