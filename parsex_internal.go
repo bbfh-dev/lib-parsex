@@ -218,7 +218,7 @@ func validateProgramTree(
 	visitedPrograms map[*Program]struct{},
 ) liberrs.Printable {
 	if _, alreadyVisited := visitedPrograms[program]; alreadyVisited {
-		return invalidProgramDefinition("command tree contains a cycle or repeated program")
+		return errInvalidProgramDefinition("command tree contains a cycle or repeated program")
 	}
 	visitedPrograms[program] = struct{}{}
 
@@ -226,13 +226,13 @@ func validateProgramTree(
 	shorthands := make(map[rune]struct{}, len(program.Options))
 	for _, option := range program.Options {
 		if option.Name == "" {
-			return invalidProgramDefinition("option name cannot be empty")
+			return errInvalidProgramDefinition("option name cannot be empty")
 		}
 		if option.IsReserved() {
-			return invalidProgramDefinition("option name %q is reserved", option.Name)
+			return errInvalidProgramDefinition("option name %q is reserved", option.Name)
 		}
 		if _, duplicated := optionNames[option.Name]; duplicated {
-			return invalidProgramDefinition("duplicate option name %q", option.Name)
+			return errInvalidProgramDefinition("duplicate option name %q", option.Name)
 		}
 		optionNames[option.Name] = struct{}{}
 
@@ -240,17 +240,17 @@ func validateProgramTree(
 			if !utf8.ValidRune(option.Shorthand) || unicode.IsSpace(option.Shorthand) ||
 				unicode.IsControl(option.Shorthand) ||
 				strings.ContainsRune("-/=", option.Shorthand) {
-				return invalidProgramDefinition(
+				return errInvalidProgramDefinition(
 					"invalid shorthand %q for option %q",
 					option.Shorthand,
 					option.Name,
 				)
 			}
 			if option.Shorthand == 'h' {
-				return invalidProgramDefinition("shorthand 'h' is reserved for help")
+				return errInvalidProgramDefinition("shorthand 'h' is reserved for help")
 			}
 			if _, duplicated := shorthands[option.Shorthand]; duplicated {
-				return invalidProgramDefinition("duplicate shorthand %q", option.Shorthand)
+				return errInvalidProgramDefinition("duplicate shorthand %q", option.Shorthand)
 			}
 			shorthands[option.Shorthand] = struct{}{}
 		}
@@ -264,24 +264,33 @@ func validateProgramTree(
 		switch target := argument.Value.(type) {
 		case *string:
 			if target == nil {
-				return invalidProgramDefinition("argument %q has a nil value target", argument.Name)
+				return errInvalidProgramDefinition(
+					"argument %q has a nil value target",
+					argument.Name,
+				)
 			}
 		case *int:
 			if target == nil {
-				return invalidProgramDefinition("argument %q has a nil value target", argument.Name)
+				return errInvalidProgramDefinition(
+					"argument %q has a nil value target",
+					argument.Name,
+				)
 			}
 		case *[]string:
 			if target == nil {
-				return invalidProgramDefinition("argument %q has a nil value target", argument.Name)
+				return errInvalidProgramDefinition(
+					"argument %q has a nil value target",
+					argument.Name,
+				)
 			}
 			if argumentIndex != len(program.Arguments)-1 {
-				return invalidProgramDefinition(
+				return errInvalidProgramDefinition(
 					"variadic argument %q must be the last argument",
 					argument.Name,
 				)
 			}
 		default:
-			return invalidProgramDefinition(
+			return errInvalidProgramDefinition(
 				"argument %q has an unsupported value target %q",
 				argument.Name,
 				reflect.TypeOf(argument.Value),
@@ -292,13 +301,13 @@ func validateProgramTree(
 	commandNames := make(map[string]struct{}, len(program.Commands))
 	for _, commandProgram := range program.Commands {
 		if commandProgram == nil {
-			return invalidProgramDefinition("command cannot be nil")
+			return errInvalidProgramDefinition("command cannot be nil")
 		}
 		if commandProgram.Name == "" {
-			return invalidProgramDefinition("command name cannot be empty")
+			return errInvalidProgramDefinition("command name cannot be empty")
 		}
 		if _, duplicated := commandNames[commandProgram.Name]; duplicated {
-			return invalidProgramDefinition("duplicate command name %q", commandProgram.Name)
+			return errInvalidProgramDefinition("duplicate command name %q", commandProgram.Name)
 		}
 		commandNames[commandProgram.Name] = struct{}{}
 		if perr := validateProgramTree(commandProgram, visitedPrograms); perr != nil {
@@ -310,7 +319,7 @@ func validateProgramTree(
 
 func validateOptionTarget(option Option) liberrs.Printable {
 	if option.Value == nil {
-		return invalidProgramDefinition("option %q has no value target", option.Name)
+		return errInvalidProgramDefinition("option %q has no value target", option.Name)
 	}
 
 	validDefault := option.Default == nil
@@ -318,29 +327,29 @@ func validateOptionTarget(option Option) liberrs.Printable {
 	case *bool:
 		validDefault = validDefault || isBoolDefault(option.Default)
 		if target == nil {
-			return invalidProgramDefinition("option %q has a nil value target", option.Name)
+			return errInvalidProgramDefinition("option %q has a nil value target", option.Name)
 		}
 	case *string:
 		_, isString := option.Default.(string)
 		validDefault = validDefault || isString
 		if target == nil {
-			return invalidProgramDefinition("option %q has a nil value target", option.Name)
+			return errInvalidProgramDefinition("option %q has a nil value target", option.Name)
 		}
 	case *int:
 		_, isInt := option.Default.(int)
 		validDefault = validDefault || isInt
 		if target == nil {
-			return invalidProgramDefinition("option %q has a nil value target", option.Name)
+			return errInvalidProgramDefinition("option %q has a nil value target", option.Name)
 		}
 	default:
-		return invalidProgramDefinition(
+		return errInvalidProgramDefinition(
 			"option %q has an unsupported value target %q",
 			option.Name,
 			reflect.TypeOf(option.Value),
 		)
 	}
 	if !validDefault {
-		return invalidProgramDefinition(
+		return errInvalidProgramDefinition(
 			"option %q default does not match its value target",
 			option.Name,
 		)
@@ -353,7 +362,7 @@ func isBoolDefault(value any) bool {
 	return isBool
 }
 
-func invalidProgramDefinition(format string, args ...any) liberrs.Printable {
+func errInvalidProgramDefinition(format string, args ...any) liberrs.Printable {
 	return liberrs.Detailed{
 		Label:   liberrs.ErrAssert,
 		Context: nil,
