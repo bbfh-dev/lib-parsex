@@ -372,8 +372,8 @@ func findCommand(program *Program, commandName string) *Program {
 }
 
 func findOption(programPath []*Program, optionName string) (Option, bool) {
-	for programIndex := len(programPath) - 1; programIndex >= 0; programIndex-- {
-		for _, option := range programPath[programIndex].Options {
+	for _, program := range slices.Backward(programPath) {
+		for _, option := range program.Options {
 			if option.Name == optionName {
 				return option, true
 			}
