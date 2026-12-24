@@ -85,15 +85,17 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 		option, found := findOption(selectedProgram, parentProgram, optionText)
 		if found {
 			if hasInlineValue {
-				if err := setOptionValue(option, inlineValue, !disabled); err != nil {
-					return selectedProgram, err
+				perr := setOptionValue(option, inlineValue, !disabled)
+				if perr != nil {
+					return selectedProgram, perr.WithTrace("setting option value")
 				}
 				continue
 			}
 			if isBooleanTarget(option.Value) {
 				if !disabled {
-					if err := setOptionValue(option, "true", true); err != nil {
-						return selectedProgram, err
+					perr := setOptionValue(option, "true", true)
+					if perr != nil {
+						return selectedProgram, perr.WithTrace("setting option value")
 					}
 				}
 				continue
@@ -102,8 +104,9 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 			if argumentIndex == len(arguments) {
 				return selectedProgram, fmt.Errorf("option --%s requires a value", option.Name)
 			}
-			if err := setOptionValue(option, arguments[argumentIndex], !disabled); err != nil {
-				return selectedProgram, err
+			perr := setOptionValue(option, arguments[argumentIndex], !disabled)
+			if perr != nil {
+				return selectedProgram, perr.WithTrace("setting option value")
 			}
 			continue
 		}
@@ -180,13 +183,15 @@ func parseShortOptions(
 				return 0, fmt.Errorf("option -%c requires a value", firstShorthand)
 			}
 			optionValue = arguments[argumentIndex+1]
-			if err := setOptionValue(firstOption, optionValue, !disabled); err != nil {
-				return 0, err
+			perr := setOptionValue(firstOption, optionValue, !disabled)
+			if perr != nil {
+				return 0, perr.WithTrace("setting option value")
 			}
 			return 1, nil
 		}
-		if err := setOptionValue(firstOption, optionValue, !disabled); err != nil {
-			return 0, err
+		perr := setOptionValue(firstOption, optionValue, !disabled)
+		if perr != nil {
+			return 0, perr.WithTrace("setting option value")
 		}
 		return 0, nil
 	}
@@ -204,8 +209,9 @@ func parseShortOptions(
 	if !disabled {
 		for _, shorthand := range optionText {
 			option, _ := findShorthand(program, parentProgram, shorthand)
-			if err := setOptionValue(option, "true", true); err != nil {
-				return 0, err
+			perr := setOptionValue(option, "true", true)
+			if perr != nil {
+				return 0, perr.WithTrace("setting option value")
 			}
 		}
 	}
@@ -265,46 +271,85 @@ func optionTargetKind(value any) byte {
 	}
 }
 
-func setOptionValue(option Option, value string, setValue bool) error {
+func setOptionValue(option Option, value string, setValue bool) liberrs.Printable {
 	if option.Value == nil {
-		return fmt.Errorf("option --%s has no value target", option.Name)
+		return liberrs.Detailed{
+			Label:   liberrs.ErrInternal,
+			Context: nil,
+			Hint:    errorHintDev,
+			Message: fmt.Sprintf("option '--%s' has no value target", option.Name),
+		}
 	}
 	if !setValue {
 		return validateTargetValue(option.Value, value).
-			WithTracef("option %q is misconfigured", option.Name)
+			WithTracef("option '--%s' is misconfigured", option.Name)
 	}
+
 	switch target := option.Value.(type) {
+
 	case *bool:
 		if target == nil {
-			return fmt.Errorf("option --%s has a nil value target", option.Name)
+			goto error_nil_value
 		}
 		parsedValue, err := strconv.ParseBool(value)
 		if err != nil {
-			return fmt.Errorf("invalid value for --%s: %w", option.Name, err)
+			return liberrs.Detailed{
+				Label:   liberrs.ErrValidate,
+				Context: nil,
+				Hint:    errorHintDev,
+				Message: fmt.Sprintf("invalid value for '--%s': %s", option.Name, err.Error()),
+			}
 		}
 		*target = parsedValue
+
 	case *string:
 		if target == nil {
-			return fmt.Errorf("option --%s has a nil value target", option.Name)
+			goto error_nil_value
 		}
 		*target = value
+
 	case *int:
 		if target == nil {
-			return fmt.Errorf("option --%s has a nil value target", option.Name)
+			goto error_nil_value
 		}
 		parsedValue, err := strconv.Atoi(value)
 		if err != nil {
-			return fmt.Errorf("invalid value for --%s: %w", option.Name, err)
+			return liberrs.Detailed{
+				Label:   liberrs.ErrValidate,
+				Context: nil,
+				Hint:    errorHintDev,
+				Message: fmt.Sprintf("invalid value for '--%s': %s", option.Name, err.Error()),
+			}
 		}
 		*target = parsedValue
+
 	default:
-		return fmt.Errorf("option --%s has an unsupported value target", option.Name)
+		return liberrs.Detailed{
+			Label:   liberrs.ErrValidate,
+			Context: nil,
+			Hint:    errorHintDev,
+			Message: fmt.Sprintf(
+				"option '--%s' has an unsupposed value target %q",
+				option.Name,
+				reflect.TypeOf(option.Value),
+			),
+		}
 	}
+
 	return nil
+
+error_nil_value:
+	return liberrs.Detailed{
+		Label:   liberrs.ErrInternal,
+		Context: nil,
+		Hint:    errorHintDev,
+		Message: fmt.Sprintf("option '--%s' has a nil value target", option.Name),
+	}
 }
 
 func validateTargetValue(target any, value string) liberrs.Printable {
 	switch typedTarget := target.(type) {
+
 	case *bool:
 		if typedTarget == nil {
 			goto error_nil_value
@@ -318,10 +363,12 @@ func validateTargetValue(target any, value string) liberrs.Printable {
 				Message: fmt.Sprintf("validating boolean target: %s", err.Error()),
 			}
 		}
+
 	case *string:
 		if typedTarget == nil {
 			goto error_nil_value
 		}
+
 	case *int:
 		if typedTarget == nil {
 			goto error_nil_value
@@ -335,6 +382,7 @@ func validateTargetValue(target any, value string) liberrs.Printable {
 				Message: fmt.Sprintf("validating integer target: %s", err.Error()),
 			}
 		}
+
 	default:
 		return liberrs.Detailed{
 			Label:   liberrs.ErrInternal,
