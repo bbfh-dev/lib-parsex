@@ -16,7 +16,7 @@ func TestRunArgsParsesCommandsAndInheritedOptions(t *testing.T) {
 		Options: []Option{
 			{Name: "output", Shorthand: 'o', Value: &outputName},
 		},
-		Action: func() error {
+		EntryPoint: func() error {
 			actionCalled = debugEnabled && verboseEnabled && outputName == "result.txt"
 			return nil
 		},
@@ -61,7 +61,7 @@ func TestRunArgsDisabledOptionsDoNotSetValues(t *testing.T) {
 
 func TestRunArgsReturnsActionErrorAsIs(t *testing.T) {
 	actionError := errors.New("action failed")
-	program := &Program{Action: func() error { return actionError }}
+	program := &Program{EntryPoint: func() error { return actionError }}
 
 	if err := RunArgs(program, nil); err != actionError {
 		t.Fatalf("RunArgs() error = %v, want the original error", err)

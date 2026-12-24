@@ -23,7 +23,7 @@ type Program struct {
 	Options     []Option
 	Arguments   []Argument
 	Commands    []*Program
-	Action      func() error
+	EntryPoint  func() error
 	PrintHelp   func(*Program)
 }
 
@@ -74,16 +74,16 @@ func RunArgs(program *Program, arguments []string) error {
 		}
 		return parseError
 	}
-	if selectedProgram == nil || selectedProgram.Action == nil {
+	if selectedProgram == nil || selectedProgram.EntryPoint == nil {
 		return nil
 	}
 
-	actionError := selectedProgram.Action()
-	if errors.Is(actionError, ErrPrintHelp) {
+	entryPointError := selectedProgram.EntryPoint()
+	if errors.Is(entryPointError, ErrPrintHelp) {
 		printHelpPlaceholder(selectedProgram)
 		return nil
 	}
-	return actionError
+	return entryPointError
 }
 
 func printHelpPlaceholder(program *Program) {
