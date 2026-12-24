@@ -28,12 +28,15 @@ func (program Program) PrintUsage(printer *libclog.Printer) {
 	printer.WriteString("\n")
 }
 
-// Option defines one command option. [Option.Value] must point to a bool, string, or int.
+// Option defines one command option.
+// [Option.Value] must point to a bool, string, or int.
+// [Option.Default] may be a matching bool, string, or int.
 type Option struct {
 	Name        string
 	Shorthand   rune
 	Description string
 	Value       any
+	Default     any
 }
 
 // Argument defines one positional argument. [Argument.Value] must point to a string, int, or []string.

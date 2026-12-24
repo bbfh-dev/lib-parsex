@@ -2,6 +2,9 @@ package libparsex
 
 import (
 	"errors"
+	"io"
+	"os"
+	"strings"
 	"testing"
 )
 
@@ -68,14 +71,136 @@ func TestRunArgsReturnsActionErrorAsIs(t *testing.T) {
 	}
 }
 
-func TestRunArgsPrintHelpPlaceholder(t *testing.T) {
-	helpPrinted := false
-	program := &Program{}
+func TestRunArgsPrintHelp(t *testing.T) {
+	readPipe, writePipe, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalStdout := os.Stdout
+	os.Stdout = writePipe
+	defer func() {
+		os.Stdout = originalStdout
+		_ = writePipe.Close()
+		_ = readPipe.Close()
+	}()
 
-	if err := RunArgs(program, []string{"--help"}); err != nil {
+	if err := RunArgs(&Program{Name: "test"}, []string{"--help"}); err != nil {
 		t.Fatalf("RunArgs() error = %v", err)
 	}
-	if !helpPrinted {
-		t.Fatal("help placeholder was not called")
+	if err := writePipe.Close(); err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = originalStdout
+
+	helpOutput, err := io.ReadAll(readPipe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(helpOutput), "Usage:") {
+		t.Fatalf("help output = %q, want usage text", helpOutput)
+	}
+}
+
+func TestRunArgsUsesOptionDefaults(t *testing.T) {
+	var enabled bool
+	var outputName string
+	var retries int
+
+	program := &Program{
+		Options: []Option{
+			{Name: "enabled", Value: &enabled, Default: true},
+			{Name: "output", Value: &outputName, Default: "default.txt"},
+			{Name: "retries", Value: &retries, Default: 3},
+		},
+		EntryPoint: func() error {
+			if !enabled || outputName != "default.txt" || retries != 3 {
+				t.Errorf("unexpected default values: enabled=%t output=%q retries=%d", enabled, outputName, retries)
+			}
+			return nil
+		},
+	}
+
+	if err := RunArgs(program, nil); err != nil {
+		t.Fatalf("RunArgs() error = %v", err)
+	}
+}
+
+func TestRunArgsProvidedOptionsOverrideDefaults(t *testing.T) {
+	var enabled bool
+	var outputName string
+	var retries int
+	entryPointCalled := false
+
+	program := &Program{
+		Options: []Option{
+			{Name: "enabled", Value: &enabled, Default: true},
+			{Name: "output", Value: &outputName, Default: "default.txt"},
+			{Name: "retries", Value: &retries, Default: 3},
+		},
+		EntryPoint: func() error {
+			entryPointCalled = true
+			if enabled || outputName != "custom.txt" || retries != 9 {
+				t.Errorf("unexpected parsed values: enabled=%t output=%q retries=%d", enabled, outputName, retries)
+			}
+			return nil
+		},
+	}
+
+	if err := RunArgs(program, []string{"--enabled=false", "--output", "custom.txt", "--retries=9"}); err != nil {
+		t.Fatalf("RunArgs() error = %v", err)
+	}
+	if !entryPointCalled {
+		t.Fatal("entry point was not called")
+	}
+}
+
+func TestRunArgsDisabledOptionKeepsDefault(t *testing.T) {
+	var retries int
+	program := &Program{
+		Options: []Option{{Name: "retries", Value: &retries, Default: 3}},
+		EntryPoint: func() error {
+			if retries != 3 {
+				t.Errorf("retries = %d, want the default 3", retries)
+			}
+			return nil
+		},
+	}
+
+	if err := RunArgs(program, []string{"--/retries", "10"}); err != nil {
+		t.Fatalf("RunArgs() error = %v", err)
+	}
+}
+
+func TestRunArgsAppliesCommandDefaults(t *testing.T) {
+	var inheritedValue int
+	var commandValue string
+	commandProgram := &Program{
+		Name:    "show",
+		Options: []Option{{Name: "command-value", Value: &commandValue, Default: "command default"}},
+		EntryPoint: func() error {
+			if inheritedValue != 7 || commandValue != "command default" {
+				t.Errorf("unexpected command defaults: inherited=%d command=%q", inheritedValue, commandValue)
+			}
+			return nil
+		},
+	}
+	rootProgram := &Program{
+		Options:  []Option{{Name: "inherited", Value: &inheritedValue, Default: 7}},
+		Commands: []*Program{commandProgram},
+	}
+
+	if err := RunArgs(rootProgram, []string{"show"}); err != nil {
+		t.Fatalf("RunArgs() error = %v", err)
+	}
+}
+
+func TestRunArgsRejectsDefaultWithWrongType(t *testing.T) {
+	var retries int
+	program := &Program{
+		Options: []Option{{Name: "retries", Value: &retries, Default: "three"}},
+	}
+
+	if err := RunArgs(program, nil); err == nil {
+		t.Fatal("RunArgs() error = nil, want invalid default error")
 	}
 }

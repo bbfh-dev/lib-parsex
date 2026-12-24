@@ -18,6 +18,10 @@ var (
 )
 
 func parseArguments(rootProgram *Program, arguments []string) (*Program, error) {
+	if perr := applyOptionDefaults(rootProgram); perr != nil {
+		return rootProgram, perr.WithTrace("applying option defaults")
+	}
+
 	selectedProgram := rootProgram
 	var parentProgram *Program
 	var optionsEnded bool
@@ -28,6 +32,9 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 		if optionsEnded || len(argument) < 2 || argument[0] != '-' {
 			if !optionsEnded && selectedProgram == rootProgram && positionalIndex == 0 {
 				if commandProgram := findCommand(rootProgram, argument); commandProgram != nil {
+					if perr := applyOptionDefaults(commandProgram); perr != nil {
+						return commandProgram, perr.WithTrace("applying option defaults")
+					}
 					parentProgram = rootProgram
 					selectedProgram = commandProgram
 					positionalIndex = 0
@@ -146,6 +153,57 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 }
 
 var errVersionPrinted = errors.New("parsex: version printed")
+
+func applyOptionDefaults(program *Program) liberrs.Printable {
+	for _, option := range program.Options {
+		if option.Default == nil {
+			continue
+		}
+
+		switch target := option.Value.(type) {
+
+		case *bool:
+			defaultValue, ok := option.Default.(bool)
+			if !ok || target == nil {
+				goto invalid_option_default
+			}
+			*target = defaultValue
+
+		case *string:
+			defaultValue, ok := option.Default.(string)
+			if !ok || target == nil {
+				goto invalid_option_default
+			}
+			*target = defaultValue
+
+		case *int:
+			defaultValue, ok := option.Default.(int)
+			if !ok || target == nil {
+				goto invalid_option_default
+			}
+			*target = defaultValue
+
+		default:
+			goto invalid_option_default
+		}
+		continue
+
+	invalid_option_default:
+		return liberrs.Detailed{
+			Label:   liberrs.ErrInternal,
+			Context: nil,
+			Hint:    errorHintDev,
+			Message: fmt.Sprintf(
+				"option '--%s' default type %q does not match its value target %q",
+				option.Name,
+				reflect.TypeOf(option.Default),
+				reflect.TypeOf(option.Value),
+			),
+		}
+	}
+
+	return nil
+}
 
 func findCommand(program *Program, commandName string) *Program {
 	for _, commandProgram := range program.Commands {
