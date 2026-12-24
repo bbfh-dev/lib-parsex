@@ -5,7 +5,7 @@ import (
 	"os"
 
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
-	libparsex "codeberg.org/bbfh/lib-parsex/v3"
+	libparsex "codeberg.org/bbfh/lib-parsex/v4"
 )
 
 var Count int

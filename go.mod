@@ -1,4 +1,4 @@
-module codeberg.org/bbfh/lib-parsex/v3
+module codeberg.org/bbfh/lib-parsex/v4
 
 go 1.27.5
 
