@@ -212,7 +212,10 @@ func validateProgram(program *Program) liberrs.Printable {
 	return validateProgramTree(program, make(map[*Program]struct{}))
 }
 
-func validateProgramTree(program *Program, visitedPrograms map[*Program]struct{}) liberrs.Printable {
+func validateProgramTree(
+	program *Program,
+	visitedPrograms map[*Program]struct{},
+) liberrs.Printable {
 	if _, alreadyVisited := visitedPrograms[program]; alreadyVisited {
 		return invalidProgramDefinition("command tree contains a cycle or repeated program")
 	}
@@ -225,22 +228,28 @@ func validateProgramTree(program *Program, visitedPrograms map[*Program]struct{}
 			return invalidProgramDefinition("option name cannot be empty")
 		}
 		if isHelpOption(option.Name) || isVersionOption(option.Name) {
-			return invalidProgramDefinition(fmt.Sprintf("option name %q is reserved", option.Name))
+			return invalidProgramDefinition("option name %q is reserved", option.Name)
 		}
 		if _, duplicated := optionNames[option.Name]; duplicated {
-			return invalidProgramDefinition(fmt.Sprintf("duplicate option name %q", option.Name))
+			return invalidProgramDefinition("duplicate option name %q", option.Name)
 		}
 		optionNames[option.Name] = struct{}{}
 
 		if option.Shorthand != 0 {
-			if !utf8.ValidRune(option.Shorthand) || unicode.IsSpace(option.Shorthand) || unicode.IsControl(option.Shorthand) || strings.ContainsRune("-/=", option.Shorthand) {
-				return invalidProgramDefinition(fmt.Sprintf("invalid shorthand %q for option %q", option.Shorthand, option.Name))
+			if !utf8.ValidRune(option.Shorthand) || unicode.IsSpace(option.Shorthand) ||
+				unicode.IsControl(option.Shorthand) ||
+				strings.ContainsRune("-/=", option.Shorthand) {
+				return invalidProgramDefinition(
+					"invalid shorthand %q for option %q",
+					option.Shorthand,
+					option.Name,
+				)
 			}
 			if option.Shorthand == 'h' {
 				return invalidProgramDefinition("shorthand 'h' is reserved for help")
 			}
 			if _, duplicated := shorthands[option.Shorthand]; duplicated {
-				return invalidProgramDefinition(fmt.Sprintf("duplicate shorthand %q", option.Shorthand))
+				return invalidProgramDefinition("duplicate shorthand %q", option.Shorthand)
 			}
 			shorthands[option.Shorthand] = struct{}{}
 		}
@@ -254,21 +263,28 @@ func validateProgramTree(program *Program, visitedPrograms map[*Program]struct{}
 		switch target := argument.Value.(type) {
 		case *string:
 			if target == nil {
-				return invalidProgramDefinition(fmt.Sprintf("argument %q has a nil value target", argument.Name))
+				return invalidProgramDefinition("argument %q has a nil value target", argument.Name)
 			}
 		case *int:
 			if target == nil {
-				return invalidProgramDefinition(fmt.Sprintf("argument %q has a nil value target", argument.Name))
+				return invalidProgramDefinition("argument %q has a nil value target", argument.Name)
 			}
 		case *[]string:
 			if target == nil {
-				return invalidProgramDefinition(fmt.Sprintf("argument %q has a nil value target", argument.Name))
+				return invalidProgramDefinition("argument %q has a nil value target", argument.Name)
 			}
 			if argumentIndex != len(program.Arguments)-1 {
-				return invalidProgramDefinition(fmt.Sprintf("variadic argument %q must be the last argument", argument.Name))
+				return invalidProgramDefinition(
+					"variadic argument %q must be the last argument",
+					argument.Name,
+				)
 			}
 		default:
-			return invalidProgramDefinition(fmt.Sprintf("argument %q has an unsupported value target %q", argument.Name, reflect.TypeOf(argument.Value)))
+			return invalidProgramDefinition(
+				"argument %q has an unsupported value target %q",
+				argument.Name,
+				reflect.TypeOf(argument.Value),
+			)
 		}
 	}
 
@@ -281,7 +297,7 @@ func validateProgramTree(program *Program, visitedPrograms map[*Program]struct{}
 			return invalidProgramDefinition("command name cannot be empty")
 		}
 		if _, duplicated := commandNames[commandProgram.Name]; duplicated {
-			return invalidProgramDefinition(fmt.Sprintf("duplicate command name %q", commandProgram.Name))
+			return invalidProgramDefinition("duplicate command name %q", commandProgram.Name)
 		}
 		commandNames[commandProgram.Name] = struct{}{}
 		if perr := validateProgramTree(commandProgram, visitedPrograms); perr != nil {
@@ -293,7 +309,7 @@ func validateProgramTree(program *Program, visitedPrograms map[*Program]struct{}
 
 func validateOptionTarget(option Option) liberrs.Printable {
 	if option.Value == nil {
-		return invalidProgramDefinition(fmt.Sprintf("option %q has no value target", option.Name))
+		return invalidProgramDefinition("option %q has no value target", option.Name)
 	}
 
 	validDefault := option.Default == nil
@@ -301,25 +317,32 @@ func validateOptionTarget(option Option) liberrs.Printable {
 	case *bool:
 		validDefault = validDefault || isBoolDefault(option.Default)
 		if target == nil {
-			return invalidProgramDefinition(fmt.Sprintf("option %q has a nil value target", option.Name))
+			return invalidProgramDefinition("option %q has a nil value target", option.Name)
 		}
 	case *string:
 		_, isString := option.Default.(string)
 		validDefault = validDefault || isString
 		if target == nil {
-			return invalidProgramDefinition(fmt.Sprintf("option %q has a nil value target", option.Name))
+			return invalidProgramDefinition("option %q has a nil value target", option.Name)
 		}
 	case *int:
 		_, isInt := option.Default.(int)
 		validDefault = validDefault || isInt
 		if target == nil {
-			return invalidProgramDefinition(fmt.Sprintf("option %q has a nil value target", option.Name))
+			return invalidProgramDefinition("option %q has a nil value target", option.Name)
 		}
 	default:
-		return invalidProgramDefinition(fmt.Sprintf("option %q has an unsupported value target %q", option.Name, reflect.TypeOf(option.Value)))
+		return invalidProgramDefinition(
+			"option %q has an unsupported value target %q",
+			option.Name,
+			reflect.TypeOf(option.Value),
+		)
 	}
 	if !validDefault {
-		return invalidProgramDefinition(fmt.Sprintf("option %q default does not match its value target", option.Name))
+		return invalidProgramDefinition(
+			"option %q default does not match its value target",
+			option.Name,
+		)
 	}
 	return nil
 }
@@ -329,12 +352,12 @@ func isBoolDefault(value any) bool {
 	return isBool
 }
 
-func invalidProgramDefinition(message string) liberrs.Printable {
+func invalidProgramDefinition(format string, args ...any) liberrs.Printable {
 	return liberrs.Detailed{
 		Label:   liberrs.ErrAssert,
 		Context: nil,
 		Hint:    errorHintDev,
-		Message: "invalid parsex program: " + message,
+		Message: "invalid parsex program: " + fmt.Sprintf(format, args...),
 	}
 }
 
