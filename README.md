@@ -2,6 +2,7 @@
 
 > [!NOTE]
 > ![ai-w-icon](./.github/ai_usage_icon.svg)
+>
 > some parts of this project's code are written by a clanker (and the absolute majority of the tests are).
 > This document isn't.
 
