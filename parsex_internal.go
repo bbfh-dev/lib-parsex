@@ -488,9 +488,9 @@ error_nil_value:
 func assignArgument(program *Program, argumentIndex int, value string) liberrs.Printable {
 	if argumentIndex >= len(program.Arguments) {
 		return liberrs.Detailed{
-			Label:   liberrs.ErrInternal,
+			Label:   liberrs.ErrValidate,
 			Context: nil,
-			Hint:    errorHintDev,
+			Hint:    errorHintUser,
 			Message: fmt.Sprintf("unexpected argument %q", value),
 		}
 	}
