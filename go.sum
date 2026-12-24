@@ -1,0 +1,8 @@
+codeberg.org/bbfh/lib-clog/v2 v2.1.1 h1:JCRD/ThlOvuiY/SYSEbwVJJEFZvYvJ3uOXqhPJ0OzY4=
+codeberg.org/bbfh/lib-clog/v2 v2.1.1/go.mod h1:Zm++6V3qC28dfEpWYqgb/QTkkiheQKMbehsKa4/9oZY=
+codeberg.org/bbfh/lib-errs/v2 v2.0.0 h1:gTaxguz2mwdp9H9x7L+K6gMxNbQcGu2jPnWaaUaAmmM=
+codeberg.org/bbfh/lib-errs/v2 v2.0.0/go.mod h1:Xt4YKC8mwzvppT+DUK9WFq1RsodVmETZIjRc2e8lGlg=
+github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=
+github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
+golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
+golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
