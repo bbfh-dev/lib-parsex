@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"reflect"
-	"runtime/debug"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -76,7 +75,7 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 		}
 		if isVersionOption(optionText) {
 			if !disabled {
-				fmt.Fprintln(os.Stdout, programVersion(rootProgram))
+				fmt.Fprintln(os.Stdout, Version(rootProgram))
 				return selectedProgram, errVersionPrinted
 			}
 			continue
@@ -242,20 +241,9 @@ func isVersionOption(optionName string) bool {
 	return optionName == "version"
 }
 
-func programVersion(program *Program) string {
-	if program.Version != "" {
-		return program.Version
-	}
-	buildInfo, found := debug.ReadBuildInfo()
-	if found && buildInfo.Main.Version != "" {
-		return buildInfo.Main.Version
-	}
-	return "(dev-build)"
-}
-
 func isBooleanTarget(value any) bool {
-	_, found := value.(*bool)
-	return found
+	_, ok := value.(*bool)
+	return ok
 }
 
 func optionTargetKind(value any) byte {
@@ -296,7 +284,7 @@ func setOptionValue(option Option, value string, setValue bool) liberrs.Printabl
 			return liberrs.Detailed{
 				Label:   liberrs.ErrValidate,
 				Context: nil,
-				Hint:    errorHintDev,
+				Hint:    errorHintUser,
 				Message: fmt.Sprintf("invalid value for '--%s': %s", option.Name, err.Error()),
 			}
 		}
@@ -317,7 +305,7 @@ func setOptionValue(option Option, value string, setValue bool) liberrs.Printabl
 			return liberrs.Detailed{
 				Label:   liberrs.ErrValidate,
 				Context: nil,
-				Hint:    errorHintDev,
+				Hint:    errorHintUser,
 				Message: fmt.Sprintf("invalid value for '--%s': %s", option.Name, err.Error()),
 			}
 		}
@@ -327,7 +315,7 @@ func setOptionValue(option Option, value string, setValue bool) liberrs.Printabl
 		return liberrs.Detailed{
 			Label:   liberrs.ErrValidate,
 			Context: nil,
-			Hint:    errorHintDev,
+			Hint:    errorHintUser,
 			Message: fmt.Sprintf(
 				"option '--%s' has an unsupposed value target %q",
 				option.Name,
