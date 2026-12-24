@@ -78,6 +78,48 @@ func TestRunArgsReturnsActionErrorAsIs(t *testing.T) {
 	}
 }
 
+func TestRunArgsPrintHelpIncludesAncestorOptions(t *testing.T) {
+	var rootOption, middleOption, leafOption bool
+	leafProgram := &Program{
+		Name:    "leaf",
+		Options: []Option{{Name: "leaf-option", Description: "leaf setting", Value: &leafOption}},
+	}
+	middleProgram := &Program{
+		Name:     "middle",
+		Options:  []Option{{Name: "middle-option", Description: "middle setting", Value: &middleOption}},
+		Commands: []*Program{leafProgram},
+	}
+	rootProgram := &Program{
+		Options:  []Option{{Name: "root-option", Description: "root setting", Value: &rootOption}},
+		Commands: []*Program{middleProgram},
+	}
+
+	readPipe, writePipe, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalStdout := os.Stdout
+	os.Stdout = writePipe
+	runError := RunArgs(rootProgram, []string{"middle", "leaf", "--help"})
+	os.Stdout = originalStdout
+	if closeError := writePipe.Close(); closeError != nil {
+		t.Fatal(closeError)
+	}
+	helpOutput, readError := io.ReadAll(readPipe)
+	_ = readPipe.Close()
+	if runError != nil {
+		t.Fatalf("RunArgs() error = %v", runError)
+	}
+	if readError != nil {
+		t.Fatal(readError)
+	}
+	for _, optionName := range []string{"--root-option", "--middle-option", "--leaf-option"} {
+		if !strings.Contains(string(helpOutput), optionName) {
+			t.Errorf("help output does not include inherited option %q: %s", optionName, helpOutput)
+		}
+	}
+}
+
 func TestRunArgsPrintHelp(t *testing.T) {
 	readPipe, writePipe, err := os.Pipe()
 	if err != nil {

@@ -377,6 +377,28 @@ func findCommand(program *Program, commandName string) *Program {
 	return nil
 }
 
+func findProgramPath(rootProgram, targetProgram *Program) []*Program {
+	path := []*Program{rootProgram}
+	if findProgramPathInTree(rootProgram, targetProgram, &path) {
+		return path
+	}
+	return []*Program{targetProgram}
+}
+
+func findProgramPathInTree(program, targetProgram *Program, path *[]*Program) bool {
+	if program == targetProgram {
+		return true
+	}
+	for _, commandProgram := range program.Commands {
+		*path = append(*path, commandProgram)
+		if findProgramPathInTree(commandProgram, targetProgram, path) {
+			return true
+		}
+		*path = (*path)[:len(*path)-1]
+	}
+	return false
+}
+
 func findOption(programPath []*Program, optionName string) (Option, bool) {
 	for _, program := range slices.Backward(programPath) {
 		for _, option := range program.Options {

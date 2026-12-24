@@ -91,7 +91,7 @@ func RunArgs(program *Program, arguments []string) error {
 	selectedProgram, parseError := parseArguments(program, arguments)
 	if parseError != nil {
 		if errors.Is(parseError, ErrPrintHelp) {
-			Help(selectedProgram)
+			printHelp(selectedProgram, findProgramPath(program, selectedProgram), libclog.NewPrinterDetect(os.Stdout))
 			return nil
 		}
 		if errors.Is(parseError, errVersionPrinted) {
@@ -105,7 +105,7 @@ func RunArgs(program *Program, arguments []string) error {
 
 	entryPointError := selectedProgram.EntryPoint()
 	if errors.Is(entryPointError, ErrPrintHelp) {
-		Help(selectedProgram)
+		printHelp(selectedProgram, findProgramPath(program, selectedProgram), libclog.NewPrinterDetect(os.Stdout))
 		return nil
 	}
 	return entryPointError

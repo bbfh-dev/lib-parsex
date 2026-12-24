@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"runtime/debug"
+	"slices"
 
 	libclog "codeberg.org/bbfh/lib-clog/v2"
 )
@@ -37,6 +38,13 @@ func PrintHelp(program *Program, printer *libclog.Printer) {
 	if program == nil || printer == nil {
 		return
 	}
+	printHelp(program, []*Program{program}, printer)
+}
+
+func printHelp(program *Program, programPath []*Program, printer *libclog.Printer) {
+	if program == nil || printer == nil {
+		return
+	}
 	version := Version(program)
 	printer.
 		Writeln(version).
@@ -62,8 +70,7 @@ func PrintHelp(program *Program, printer *libclog.Printer) {
 		WriteString("\n").
 		Styledln(libclog.FgBrightMagenta, "[#] Options:")
 
-	options := make([]Option, 0, len(program.Options)+2)
-	options = append(options, program.Options...)
+	options := effectiveOptions(programPath)
 	options = append(options, helpOption)
 	if version != defaultVersion {
 		options = append(options, versionOption)
@@ -82,6 +89,29 @@ func PrintHelp(program *Program, printer *libclog.Printer) {
 	printer.
 		WriteString("\n").
 		Styledln(libclog.FgBrightBlack, "[*] Parsex library:\n    — Add '/' before option name to disable it (e.g. '-/count 15' will be parsed but not used)")
+}
+
+func effectiveOptions(programPath []*Program) []Option {
+	options := make([]Option, 0)
+	seenNames := make(map[string]struct{})
+	seenShorthands := make(map[rune]struct{})
+	for _, program := range slices.Backward(programPath) {
+		for _, option := range program.Options {
+			if _, shadowed := seenNames[option.Name]; shadowed {
+				continue
+			}
+			if option.Shorthand != 0 {
+				if _, shadowed := seenShorthands[option.Shorthand]; shadowed {
+					option.Shorthand = 0
+				} else {
+					seenShorthands[option.Shorthand] = struct{}{}
+				}
+			}
+			seenNames[option.Name] = struct{}{}
+			options = append(options, option)
+		}
+	}
+	return options
 }
 
 // Version returns the program version or the build version.
