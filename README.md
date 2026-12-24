@@ -26,7 +26,7 @@ Parsex `/pɑːrsɛks/` — a GNU-/POSIX-compiant CLI argument parsing and valida
 
 ```bash
 # Get parsex
-go get -u github.com/bbfh-dev/lib-parsex/v4
+go get -u codeberg.org/bbfh/lib-parsex/v4
 ```
 
 Working example can be found in the [example/](./example) directory.
