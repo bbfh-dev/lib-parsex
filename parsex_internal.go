@@ -13,6 +13,11 @@ import (
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
 )
 
+var (
+	errorHintUser = []string{"Refer to --help for details"}
+	errorHintDev  = []string{"This is a bug made by the developer that is using the library"}
+)
+
 func parseArguments(rootProgram *Program, arguments []string) (*Program, error) {
 	selectedProgram := rootProgram
 	var parentProgram *Program
@@ -30,8 +35,9 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 					continue
 				}
 			}
-			if err := assignArgument(selectedProgram, positionalIndex, argument); err != nil {
-				return selectedProgram, err
+			perr := assignArgument(selectedProgram, positionalIndex, argument)
+			if perr != nil {
+				return selectedProgram, perr.WithTrace("assigning argument")
 			}
 			positionalIndex++
 			continue
@@ -320,35 +326,71 @@ func validateTargetValue(target any, value string) error {
 	}
 }
 
-func assignArgument(program *Program, argumentIndex int, value string) error {
+func assignArgument(program *Program, argumentIndex int, value string) liberrs.Printable {
 	if argumentIndex >= len(program.Arguments) {
-		return fmt.Errorf("unexpected argument %q", value)
+		return liberrs.Detailed{
+			Label:   liberrs.ErrInternal,
+			Context: nil,
+			Hint:    errorHintDev,
+			Message: fmt.Sprintf("unexpected argument %q", value),
+		}
 	}
 	argument := program.Arguments[argumentIndex]
 	switch target := argument.Value.(type) {
+
 	case *string:
 		if target == nil {
-			return fmt.Errorf("argument %s has a nil value target", argument.Name)
+			goto error_nil_value
 		}
 		*target = value
+
 	case *int:
 		if target == nil {
-			return fmt.Errorf("argument %s has a nil value target", argument.Name)
+			goto error_nil_value
 		}
 		parsedValue, err := strconv.Atoi(value)
 		if err != nil {
-			return fmt.Errorf("invalid value for argument %s: %w", argument.Name, err)
+			return liberrs.Detailed{
+				Label:   liberrs.ErrValidate,
+				Context: nil,
+				Hint:    errorHintUser,
+				Message: fmt.Sprintf(
+					"invalid value for argument %q (%s)",
+					argument.Name,
+					err.Error(),
+				),
+			}
 		}
 		*target = parsedValue
+
 	case *[]string:
 		if target == nil {
-			return fmt.Errorf("argument %s has a nil value target", argument.Name)
+			goto error_nil_value
 		}
 		*target = append(*target, value)
+
 	default:
-		return fmt.Errorf("argument %s has an unsupported value target", argument.Name)
+		return liberrs.Detailed{
+			Label:   liberrs.ErrInternal,
+			Context: nil,
+			Hint:    errorHintDev,
+			Message: fmt.Sprintf(
+				"argument %q has an unsupported value target (%s)",
+				argument.Name,
+				reflect.TypeOf(argument.Value),
+			),
+		}
 	}
+
 	return nil
+
+error_nil_value:
+	return liberrs.Detailed{
+		Label:   liberrs.ErrInternal,
+		Context: nil,
+		Hint:    errorHintDev,
+		Message: fmt.Sprintf("argument %s has a nil value target", argument.Name),
+	}
 }
 
 func checkRequiredArguments(program *Program, providedArgumentCount int) liberrs.Printable {
@@ -368,9 +410,7 @@ func checkRequiredArguments(program *Program, providedArgumentCount int) liberrs
 					"$ " + strings.Join(os.Args, " "),
 					"Syntax:" + builder.String(),
 				},
-				Hint: []string{
-					"Refer to --help for details",
-				},
+				Hint: errorHintUser,
 				Message: fmt.Sprintf(
 					"missing required argument %q (%s)",
 					argument.Name,

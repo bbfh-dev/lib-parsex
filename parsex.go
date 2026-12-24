@@ -48,9 +48,7 @@ func RunArgs(program *Program, arguments []string) error {
 			Context: []string{
 				fmt.Sprintf("libparsex.RunArgs(nil, %+v)", arguments),
 			},
-			Hint: []string{
-				"This is a bug made by the developer that is using the library",
-			},
+			Hint:    errorHintDev,
 			Message: "parsex: nil program",
 		}
 	}
