@@ -311,7 +311,7 @@ func validateProgramTree(
 		}
 		commandNames[commandProgram.Name] = struct{}{}
 		if perr := validateProgramTree(commandProgram, visitedPrograms); perr != nil {
-			return perr
+			return perr.WithTracef("validating program tree of %q", commandProgram.Name)
 		}
 	}
 	return nil
