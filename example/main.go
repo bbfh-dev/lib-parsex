@@ -1,0 +1,67 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	liberrs "codeberg.org/bbfh/lib-errs/v2"
+	libparsex "codeberg.org/bbfh/lib-parsex/v3"
+)
+
+var Count int
+var Debug bool
+var Path string
+
+var Subcommand = libparsex.Program{
+	Name:        "cmd",
+	Description: "This is a subcommand",
+	Options: []libparsex.Option{
+		{
+			Name:        "count",
+			Description: "Some integer",
+			Value:       &Count,
+		},
+	},
+	Arguments: nil,
+	Commands:  nil,
+	EntryPoint: func() error {
+		fmt.Printf("Count = %#v\nDebug = %#v\nPath = %#v\n", Count, Debug, Path)
+		return nil
+	},
+}
+
+var Program = libparsex.Program{
+	Name:        "example",
+	Version:     "",
+	Description: "This is an example program",
+	Options: []libparsex.Option{
+		{
+			Name:        "debug",
+			Shorthand:   'd',
+			Description: "Print verbose debug information",
+			Value:       &Debug,
+		},
+	},
+	Arguments: []libparsex.Argument{
+		{
+			Name:        "path",
+			Description: "the path to some file",
+			Value:       &Path,
+			Required:    false,
+		},
+	},
+	Commands: []*libparsex.Program{
+		&Subcommand,
+	},
+	EntryPoint: func() error {
+		return libparsex.ErrPrintHelp
+	},
+}
+
+func main() {
+	err := libparsex.Run(&Program)
+	if err != nil {
+		liberrs.Print(err)
+		os.Exit(1)
+	}
+}
