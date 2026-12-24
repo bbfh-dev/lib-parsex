@@ -231,10 +231,10 @@ func programVersion(program *Program) string {
 		return program.Version
 	}
 	buildInfo, found := debug.ReadBuildInfo()
-	if found {
+	if found && buildInfo.Main.Version != "" {
 		return buildInfo.Main.Version
 	}
-	return ""
+	return "(dev-build)"
 }
 
 func isBooleanTarget(value any) bool {
