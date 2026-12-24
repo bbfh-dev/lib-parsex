@@ -12,9 +12,6 @@ import (
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
 )
 
-// ErrPrintHelp asks Run to call the help placeholder.
-var ErrPrintHelp = errors.New("print help")
-
 // Program defines a command and its options.
 type Program struct {
 	Name        string
@@ -65,7 +62,7 @@ func RunArgs(program *Program, arguments []string) error {
 	selectedProgram, parseError := parseArguments(program, arguments)
 	if parseError != nil {
 		if parseError == ErrPrintHelp {
-			printHelp(selectedProgram)
+			PrintHelp(selectedProgram)
 			return nil
 		}
 		if errors.Is(parseError, errVersionPrinted) {
@@ -78,15 +75,11 @@ func RunArgs(program *Program, arguments []string) error {
 	}
 
 	entryPointError := selectedProgram.EntryPoint()
-	if errors.Is(entryPointError, ErrPrintHelp) {
-		printHelp(selectedProgram)
+	if entryPointError == ErrPrintHelp {
+		PrintHelp(selectedProgram)
 		return nil
 	}
 	return entryPointError
-}
-
-func printHelp(program *Program) {
-	panic("TODO")
 }
 
 func parseArguments(rootProgram *Program, arguments []string) (*Program, error) {
