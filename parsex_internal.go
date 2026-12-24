@@ -302,8 +302,11 @@ func setOptionValue(option Option, value string, setValue bool) liberrs.Printabl
 		}
 	}
 	if !setValue {
-		return validateTargetValue(option.Value, value).
-			WithTracef("option '--%s' is misconfigured", option.Name)
+		perr := validateTargetValue(option.Value, value)
+		if perr != nil {
+			return perr.WithTracef("option '--%s' is misconfigured", option.Name)
+		}
+		return nil
 	}
 
 	switch target := option.Value.(type) {
