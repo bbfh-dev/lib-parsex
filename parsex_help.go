@@ -27,11 +27,16 @@ var versionOption = Option{
 	Value:       nil,
 }
 
+// Help prints help for a program. No-op when [Program] is nil.
 func Help(program *Program) {
 	PrintHelp(program, libclog.NewPrinterDetect(os.Stdout))
 }
 
+// PrintHelp writes help to a printer. No-op when [Program] is nil.
 func PrintHelp(program *Program, printer *libclog.Printer) {
+	if program == nil || printer == nil {
+		return
+	}
 	version := Version(program)
 	printer.
 		Writeln(version).
@@ -46,6 +51,9 @@ func PrintHelp(program *Program, printer *libclog.Printer) {
 		Styledln(libclog.FgBrightBlue, "[>] Commands:")
 
 	for _, command := range program.Commands {
+		if command == nil {
+			continue
+		}
 		command.PrintUsage(printer)
 		printer.Styledf(libclog.FgBrightBlack, "        # %s\n", command.Description)
 	}
@@ -74,7 +82,11 @@ func PrintHelp(program *Program, printer *libclog.Printer) {
 		Styledln(libclog.FgBrightBlack, "[*] Parsex library:\n    — Add '/' before option name to disable it (e.g. '-/count 15' will be parsed but not used)")
 }
 
+// Version returns the program version or the build version.
 func Version(program *Program) string {
+	if program == nil {
+		return defaultVersion
+	}
 	if program.Version != "" {
 		return program.Version
 	}
