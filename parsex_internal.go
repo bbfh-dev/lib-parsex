@@ -123,7 +123,7 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 				argumentIndex += consumedArguments
 				continue
 			}
-			return selectedProgram, parseError
+			return selectedProgram, parseError.WithTrace("parsing short options")
 		}
 		return selectedProgram, fmt.Errorf("unknown option %q", argument)
 	}
@@ -169,17 +169,27 @@ func parseShortOptions(
 	arguments []string,
 	argumentIndex int,
 	disabled bool,
-) (int, error) {
+) (int, liberrs.Printable) {
 	firstShorthand, firstShorthandWidth := utf8.DecodeRuneInString(optionText)
 	firstOption, found := findShorthand(program, parentProgram, firstShorthand)
 	if !found {
-		return 0, fmt.Errorf("unknown shorthand -%c", firstShorthand)
+		return 0, liberrs.Detailed{
+			Label:   liberrs.ErrValidate,
+			Context: nil,
+			Hint:    errorHintUser,
+			Message: fmt.Sprintf("unknown shorthand '-%c'", firstShorthand),
+		}
 	}
 	if optionTargetKind(firstOption.Value) != 'b' {
 		optionValue := optionText[firstShorthandWidth:]
 		if optionValue == "" {
 			if argumentIndex+1 == len(arguments) {
-				return 0, fmt.Errorf("option -%c requires a value", firstShorthand)
+				return 0, liberrs.Detailed{
+					Label:   liberrs.ErrValidate,
+					Context: nil,
+					Hint:    errorHintUser,
+					Message: fmt.Sprintf("option '-%c' requires a value", firstShorthand),
+				}
 			}
 			optionValue = arguments[argumentIndex+1]
 			perr := setOptionValue(firstOption, optionValue, !disabled)
@@ -198,10 +208,23 @@ func parseShortOptions(
 	for _, shorthand := range optionText {
 		option, found := findShorthand(program, parentProgram, shorthand)
 		if !found {
-			return 0, fmt.Errorf("unknown shorthand -%c", shorthand)
+			return 0, liberrs.Detailed{
+				Label:   liberrs.ErrValidate,
+				Context: nil,
+				Hint:    errorHintUser,
+				Message: fmt.Sprintf("unknown shorthand '-%c' in '-%s'", shorthand, optionText),
+			}
 		}
 		if optionTargetKind(option.Value) != 'b' {
-			return 0, fmt.Errorf("shorthand options in -%s must have the same type", optionText)
+			return 0, liberrs.Detailed{
+				Label:   liberrs.ErrValidate,
+				Context: nil,
+				Hint:    errorHintUser,
+				Message: fmt.Sprintf(
+					"shorthand options in '-%s' must have the same type",
+					optionText,
+				),
+			}
 		}
 	}
 
