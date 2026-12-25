@@ -85,8 +85,10 @@ func TestRunArgsPrintHelpIncludesAncestorOptions(t *testing.T) {
 		Options: []Option{{Name: "leaf-option", Description: "leaf setting", Value: &leafOption}},
 	}
 	middleProgram := &Program{
-		Name:     "middle",
-		Options:  []Option{{Name: "middle-option", Description: "middle setting", Value: &middleOption}},
+		Name: "middle",
+		Options: []Option{
+			{Name: "middle-option", Description: "middle setting", Value: &middleOption},
+		},
 		Commands: []*Program{leafProgram},
 	}
 	rootProgram := &Program{

@@ -300,6 +300,7 @@ func validateProgramTree(
 
 	commandNames := make(map[string]struct{}, len(program.Commands))
 	for _, commandProgram := range program.Commands {
+		commandProgram.parent = program
 		if commandProgram == nil {
 			return errInvalidProgramDefinition("command cannot be nil")
 		}

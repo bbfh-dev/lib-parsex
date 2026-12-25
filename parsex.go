@@ -11,6 +11,7 @@ import (
 
 // Program defines a command, its options, arguments, and subcommands.
 type Program struct {
+	parent      *Program
 	Name        string
 	Version     string
 	Description string
@@ -20,12 +21,19 @@ type Program struct {
 	EntryPoint  func() error
 }
 
+func (program Program) FullName() string {
+	if program.parent == nil {
+		return program.Name
+	}
+	return fmt.Sprintf("%s %s", program.parent.FullName(), program.Name)
+}
+
 // PrintUsage writes the program usage line.
 func (program Program) PrintUsage(printer *libclog.Printer) {
 	if printer == nil {
 		return
 	}
-	printer.Writef("    %s [options...]", program.Name)
+	printer.Writef("    %s [options...]", program.FullName())
 	for _, argument := range program.Arguments {
 		printer.WriteString(argument.String())
 	}
@@ -91,7 +99,11 @@ func RunArgs(program *Program, arguments []string) error {
 	selectedProgram, parseError := parseArguments(program, arguments)
 	if parseError != nil {
 		if errors.Is(parseError, ErrPrintHelp) {
-			printHelp(selectedProgram, findProgramPath(program, selectedProgram), libclog.NewPrinterDetect(os.Stdout))
+			printHelp(
+				selectedProgram,
+				findProgramPath(program, selectedProgram),
+				libclog.NewPrinterDetect(os.Stdout),
+			)
 			return nil
 		}
 		if errors.Is(parseError, errVersionPrinted) {
@@ -105,7 +117,11 @@ func RunArgs(program *Program, arguments []string) error {
 
 	entryPointError := selectedProgram.EntryPoint()
 	if errors.Is(entryPointError, ErrPrintHelp) {
-		printHelp(selectedProgram, findProgramPath(program, selectedProgram), libclog.NewPrinterDetect(os.Stdout))
+		printHelp(
+			selectedProgram,
+			findProgramPath(program, selectedProgram),
+			libclog.NewPrinterDetect(os.Stdout),
+		)
 		return nil
 	}
 	return entryPointError
