@@ -72,7 +72,7 @@ func printHelp(program *Program, programPath []*Program, printer *libclog.Printe
 
 	options := effectiveOptions(programPath)
 	options = append(options, helpOption)
-	if version != defaultVersion {
+	if program.parent == nil {
 		options = append(options, versionOption)
 	}
 	for _, option := range options {
@@ -98,7 +98,7 @@ func printHelp(program *Program, programPath []*Program, printer *libclog.Printe
 }
 
 func effectiveOptions(programPath []*Program) []Option {
-	options := make([]Option, 0)
+	options := make([]Option, 0, 10)
 	seenNames := make(map[string]struct{})
 	seenShorthands := make(map[rune]struct{})
 	for _, program := range slices.Backward(programPath) {
