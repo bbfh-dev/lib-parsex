@@ -21,6 +21,7 @@ Parsex `/pɑːrsɛks/` — a GNU-/POSIX-compiant CLI argument parsing and valida
 - Supports [tsoding](https://github.com/tsoding)-style "supressed" options (e.g. `-/count 15` would ignore `-count`, but still parse it).
 - Supports [POSIX '--' (double-dash)](https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap12.html#tag_12_02) to signify end of command options.
 - High-performance with minimal reflection & allocations.
+- Built-in `--enable-performance-profiling`, `--version` & `--help` flags.
 
 # Usage
 

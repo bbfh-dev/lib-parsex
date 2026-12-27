@@ -92,6 +92,10 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 			}
 			continue
 		}
+		if optionText == profileOption.Name {
+			runProfiling = true
+			continue
+		}
 
 		option, found := findOption(programPath, optionText)
 		if found {

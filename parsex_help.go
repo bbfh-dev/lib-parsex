@@ -28,6 +28,15 @@ var versionOption = Option{
 	Value:       nil,
 }
 
+var runProfiling = false
+
+var profileOption = Option{
+	Name:        "enable-performance-profiling",
+	Shorthand:   0,
+	Description: "Perform CPU & memory profiling and time the program execution",
+	Value:       nil,
+}
+
 // Help prints help for a program. No-op when [Program] is nil.
 func Help(program *Program) {
 	PrintHelp(program, libclog.NewPrinterDetect(os.Stdout))
@@ -71,7 +80,11 @@ func printHelp(program *Program, programPath []*Program, printer *libclog.Printe
 		Styledln(libclog.FgBrightMagenta, "[#] Options:")
 
 	options := effectiveOptions(programPath)
-	options = append(options, helpOption)
+	options = append(
+		options,
+		helpOption,
+		profileOption,
+	)
 	if program.parent == nil {
 		options = append(options, versionOption)
 	}

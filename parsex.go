@@ -4,6 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime/pprof"
+	"strings"
+	"time"
 
 	libclog "codeberg.org/bbfh/lib-clog/v3"
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
@@ -53,7 +57,8 @@ type Option struct {
 }
 
 func (option Option) IsReserved() bool {
-	return isHelpOption(option.Name) || isVersionOption(option.Name)
+	return isHelpOption(option.Name) || isVersionOption(option.Name) ||
+		option.Name == profileOption.Name
 }
 
 // Argument defines one positional argument.
@@ -115,7 +120,75 @@ func RunArgs(program *Program, arguments []string) error {
 		return nil
 	}
 
-	entryPointError := selectedProgram.EntryPoint()
+	var entryPointError error
+	if runProfiling {
+		cpuProfileFile, err := os.Create(filepath.Join(os.TempDir(), program.Name+".cpu.prof"))
+		if err != nil {
+			return liberrs.NewDetailed(liberrs.ErrInternal, err).WithTrace("starting profiling")
+		}
+		defer cpuProfileFile.Close()
+
+		err = pprof.StartCPUProfile(cpuProfileFile)
+		if err != nil {
+			return liberrs.NewDetailed(liberrs.ErrInternal, err).WithTrace("starting profiling")
+		}
+		defer pprof.StopCPUProfile()
+
+		memProfileFile, err := os.Create(filepath.Join(os.TempDir(), program.Name+".mem.prof"))
+		if err != nil {
+			return liberrs.NewDetailed(liberrs.ErrInternal, err).WithTrace("starting profiling")
+		}
+		defer memProfileFile.Close()
+
+		defer pprof.WriteHeapProfile(memProfileFile)
+
+		start := time.Now()
+		entryPointError = selectedProgram.EntryPoint()
+		ellapsed := time.Since(start)
+		printer := libclog.NewPrinterDetect(os.Stdout)
+		printer.
+			StyledString(libclog.FgBrightBlack, "\n┏━┥ ").
+			WriteString("PROFILING").
+			Styledln(libclog.FgBrightBlack, " ┝"+strings.Repeat("━", 50)).
+			StyledString(libclog.FgBrightBlack, "┃\n┃").
+			WriteString("   → CPU profiling saved to ").
+			Styledln(libclog.FgBrightYellow, cpuProfileFile.Name()).
+			StyledString(libclog.FgBrightBlack, "┃   Explore using `").
+			Styledf(
+				libclog.FgBrightMagenta,
+				"go tool pprof -http=:8080 %s",
+				cpuProfileFile.Name(),
+			).
+			Styledln(libclog.FgBrightBlack, "`").
+			StyledString(libclog.FgBrightBlack, "┃").
+			StyledString(libclog.FgBrightBlack, "\n┃").
+			WriteString("   → Memory profiling saved to ").
+			Styledln(libclog.FgBrightYellow, memProfileFile.Name()).
+			StyledString(libclog.FgBrightBlack, "┃   Explore using `").
+			Styledf(
+				libclog.FgBrightMagenta,
+				"go tool pprof -http=:8080 %s",
+				memProfileFile.Name(),
+			).
+			Styledln(libclog.FgBrightBlack, "`").
+			StyledString(libclog.FgBrightBlack, "┃\n┃").
+			WriteString("   → Program finished in ").
+			Styledln(libclog.FgBrightGreen, ellapsed.String()).
+			Styledln(libclog.FgBrightBlack, "┃")
+
+		if ellapsed < 10*time.Millisecond {
+			printer.
+				StyledString(libclog.FgBrightBlack, "┃   ").
+				Styledln(libclog.FgBrightRed, "[!] The program exited too fast for CPU profiling to occur.").
+				StyledString(libclog.FgBrightBlack, "┃   ").
+				Styledln(libclog.FgBrightRed, "Usually, Go samples at 100 Hz.").
+				Styledln(libclog.FgBrightBlack, "┃")
+		}
+
+		printer.Styledln(libclog.FgBrightBlack, "┗"+strings.Repeat("━", 64))
+	} else {
+		entryPointError = selectedProgram.EntryPoint()
+	}
 	if errors.Is(entryPointError, ErrPrintHelp) {
 		printHelp(
 			selectedProgram,
