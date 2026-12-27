@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	libclog "codeberg.org/bbfh/lib-clog/v2"
+	libclog "codeberg.org/bbfh/lib-clog/v3"
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
 )
 

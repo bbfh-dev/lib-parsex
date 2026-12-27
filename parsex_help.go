@@ -6,7 +6,7 @@ import (
 	"runtime/debug"
 	"slices"
 
-	libclog "codeberg.org/bbfh/lib-clog/v2"
+	libclog "codeberg.org/bbfh/lib-clog/v3"
 )
 
 const defaultVersion = "(dev-build)"
