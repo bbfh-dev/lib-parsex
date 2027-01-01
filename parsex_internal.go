@@ -93,7 +93,7 @@ func parseArguments(rootProgram *Program, arguments []string) (*Program, error) 
 			continue
 		}
 		if optionText == profileOption.Name {
-			runProfiling = true
+			RunsProfiling = true
 			continue
 		}
 

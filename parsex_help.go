@@ -28,8 +28,6 @@ var versionOption = Option{
 	Value:       nil,
 }
 
-var runProfiling = false
-
 var profileOption = Option{
 	Name:        "enable-performance-profiling",
 	Shorthand:   0,

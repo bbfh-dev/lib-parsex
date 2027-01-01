@@ -13,6 +13,8 @@ import (
 	liberrs "codeberg.org/bbfh/lib-errs/v2"
 )
 
+var RunsProfiling = false
+
 // Program defines a command, its options, arguments, and subcommands.
 type Program struct {
 	parent      *Program
@@ -121,7 +123,7 @@ func RunArgs(program *Program, arguments []string) error {
 	}
 
 	var entryPointError error
-	if runProfiling {
+	if RunsProfiling {
 		cpuProfileFile, err := os.Create(filepath.Join(os.TempDir(), program.Name+".cpu.prof"))
 		if err != nil {
 			return liberrs.NewDetailed(liberrs.ErrInternal, err).WithTrace("starting profiling")
